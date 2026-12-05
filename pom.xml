@@ -5,13 +5,25 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.2.2</version>
+		<version>4.2.0</version>
 		<relativePath/>
 		<!-- lookup parent from repository -->
 	</parent>
 	<groupId>vn</groupId>
 	<artifactId>websiteRobot</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+	<!-- PHẦN 1: QUẢN LÝ PHIÊN BẢN -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>2.1.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<name/>
 	<description/>
@@ -31,6 +43,7 @@
 	<properties>
 		<java.version>17</java.version>
 	</properties>
+
 	<dependencies>
 		<!-- Library support -->
 		<dependency>
@@ -106,6 +119,11 @@
 			<scope>provided</scope>
 		</dependency>
 
+		<!-- Spring al -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-google-genai</artifactId>
+		</dependency>
 	</dependencies>
 
 	<build>

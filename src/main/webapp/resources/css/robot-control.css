@@ -1,0 +1,188 @@
+:root {
+  --rm-primary: #00324B;
+  --rm-primary-hover: #1B4965;
+  --rm-accent: #E07A22;
+  --rm-danger: #BA1A1A;
+  --rm-success: #188352;
+  --rm-surface: #F8F9FB;
+  --rm-surface-low: #F2F4F6;
+  --rm-card-bg: #FFFFFF;
+  --rm-border: #DEE3EA;
+  --rm-text: #191C1E;
+  --rm-text-muted: #41474D;
+}
+
+body {
+  background-color: var(--rm-surface);
+  color: var(--rm-text);
+  font-family: 'Hanken Grotesk', sans-serif;
+  min-height: 1024px;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3,
+h4,
+.navbar-brand {
+  font-family: 'Outfit', sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'Reddit Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thanh điều hướng trên cùng */
+.rm-navbar {
+  background-color: var(--rm-primary);
+}
+
+.rm-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.82);
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  font-weight: 500;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.rm-navbar .nav-link:hover {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.rm-navbar .nav-link.active {
+  color: #FFFFFF;
+  background-color: var(--rm-primary-hover);
+  font-weight: 600;
+}
+
+/* Thẻ Card chuẩn */
+.rm-card {
+  background-color: var(--rm-card-bg);
+  border: 1px solid var(--rm-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 50, 75, 0.05);
+}
+
+/* Bàn phím điều hướng D-Pad 3x3 */
+.dpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  grid-template-rows: repeat(3, 76px);
+  gap: 10px;
+  justify-content: center;
+}
+
+.btn-dpad {
+  border-radius: 10px;
+  border: 1px solid var(--rm-border);
+  background-color: var(--rm-surface-low);
+  color: var(--rm-primary);
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
+}
+
+.btn-dpad:hover {
+  background-color: var(--rm-primary);
+  color: #FFFFFF;
+  border-color: var(--rm-primary);
+}
+
+.btn-dpad:active {
+  transform: scale(0.96);
+}
+
+.btn-dpad-stop {
+  background-color: #FFF4EC;
+  color: #954A00;
+  border-color: #F5C29B;
+}
+
+.btn-dpad-stop:hover {
+  background-color: var(--rm-accent);
+  color: #FFFFFF;
+  border-color: var(--rm-accent);
+}
+
+.btn-rm-primary {
+  background-color: var(--rm-primary);
+  border-color: var(--rm-primary);
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.btn-rm-primary:hover {
+  background-color: var(--rm-primary-hover);
+  border-color: var(--rm-primary-hover);
+  color: #FFFFFF;
+}
+
+.btn-rm-danger {
+  background-color: var(--rm-danger);
+  border-color: var(--rm-danger);
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* Khung hiển thị nội dung trò chuyện */
+.chat-display-area {
+  background-color: var(--rm-surface);
+  border: 1px solid var(--rm-border);
+  border-radius: 10px;
+  height: 430px;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.chat-bubble {
+  max-width: 78%;
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+.chat-bubble-robot {
+  background-color: #FFFFFF;
+  border: 1px solid var(--rm-border);
+  color: var(--rm-text);
+}
+
+.chat-bubble-user {
+  background-color: var(--rm-primary);
+  color: #FFFFFF;
+}
+
+.status-pill {
+  background-color: rgba(24, 131, 82, 0.18);
+  color: #D8F5E5;
+  border: 1px solid rgba(216, 245, 229, 0.35);
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+}
+
+.text-secondary {
+  color: var(--rm-text-muted) !important;
+}
+
+.btn-outline-secondary {
+  color: var(--rm-text-muted);
+  border-color: #9CA3AF;
+}
+
+.btn-outline-secondary:hover {
+  background-color: var(--rm-surface-low);
+  color: var(--rm-text);
+  border-color: var(--rm-text-muted);
+}
