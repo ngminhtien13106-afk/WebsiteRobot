@@ -1,0 +1,59 @@
+package vn.websiteRobot.Domain;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "ChatHistoryS")
+public class ChatHistory {
+  @Id
+  // @GeneratedValue với method GenerationType.IDENTITY là id tự động tăng ( chỉ
+  // ứng với attribute first)
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private long id;
+  private String question;
+
+  private String answer;
+
+  private LocalDateTime createdAt;
+
+  public long getId() {
+    return id;
+  }
+
+  public void setId(long id) {
+    this.id = id;
+  }
+
+  public String getQuestion() {
+    return question;
+  }
+
+  public void setQuestion(String question) {
+    this.question = question;
+  }
+
+  public String getAnswer() {
+    return answer;
+  }
+
+  public void setAnswer(String answer) {
+    this.answer = answer;
+  }
+
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  public void setCreatedAt(LocalDateTime createdAt) {
+    this.createdAt = createdAt;
+  }
+
+  
+}
