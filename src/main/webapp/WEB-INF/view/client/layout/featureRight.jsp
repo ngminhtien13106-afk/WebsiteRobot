@@ -2,6 +2,7 @@
   <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
     <%@taglib uri="http://www.springframework.org/tags/form" prefix="form" %>
       <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+
         <div class="col-lg-7 d-flex">
           <section class="rm-card p-4 w-100 d-flex flex-column">
             <!-- Tiêu đề khung trò chuyện -->
@@ -37,9 +38,7 @@
                     <c:if test="${not empty item.answer}">
                       <p>${item.answer}</p>
                     </c:if>
-                    <c:if test="${empty item.answer}">
-                      <p> Xin chào! RoboMate-01 đã sẵn sàng</p>
-                    </c:if>
+
                   </div>
 
                 </div>
@@ -54,18 +53,25 @@
 
 
             <form id="chatInputForm" action="/api/robot/chat" method="post" class="mt-auto">
-              <label for="txtChatMessage" class="form-label fw-semibold small mb-1">
+              <label id="mic-status" for="txtChatMessage" class="form-label fw-semibold small mb-1">
                 Nhập nội dung trò chuyện với Robot
               </label>
+
               <div class="input-group">
 
-                <input type="text" id="txtChatMessage" name="messageContent" class="form-control py-2"
+                <input type="text" id="chat-message-input" name="messageContent" class="input-chat form-control py-2"
                   placeholder="Nhập câu hỏi hoặc lời nhắn cho Robot-HT">
+                <!-- Nút Micro -->
+                <button type="button" class="mic-button" id="mic-button">
+                  <i class="fa-solid fa-microphone"></i>
+                </button>
                 <button type="submit" id="btnSendChat" name="action"
                   class="btn btn-rm-primary px-4 d-inline-flex align-items-center gap-2">
                   <i class="bi bi-send-fill"></i>
+
                   <span>Gửi tin nhắn</span>
                 </button>
+
               </div>
 
               <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />

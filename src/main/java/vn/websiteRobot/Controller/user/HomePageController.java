@@ -1,7 +1,5 @@
 package vn.websiteRobot.Controller.user;
 
-import java.nio.channels.AlreadyBoundException;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,9 +31,13 @@ public class HomePageController {
   public String getValueMessage(
       @RequestParam("messageContent") String message,
       RedirectAttributes redirectAttributes) {
-    String answer = geminiService.chat(message);
-    chatHistoryService.saveChatHistory(message, answer);
+    if (message == null || message.isBlank()) {
+      return "redirect:/";
 
+    } else {
+      String answer = geminiService.chat(message);
+      chatHistoryService.saveChatHistory(message, answer);
+    }
     return "redirect:/";
   }
 

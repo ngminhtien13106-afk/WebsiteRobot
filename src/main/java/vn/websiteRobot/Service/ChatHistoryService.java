@@ -18,10 +18,11 @@ public class ChatHistoryService {
 
   public void saveChatHistory(String message, String answer) {
     ChatHistory chatHistory = new ChatHistory();
-
-    chatHistory.setAnswer(answer);
-    chatHistory.setQuestion(message);
-    chatHistoryRepository.save(chatHistory);
+  
+      chatHistory.setAnswer(answer);
+      chatHistory.setQuestion(message);
+      chatHistoryRepository.save(chatHistory);
+    
   }
 
   public List<ChatHistory> getChatHistory() {

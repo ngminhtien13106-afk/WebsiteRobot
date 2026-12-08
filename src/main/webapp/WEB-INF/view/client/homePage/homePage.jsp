@@ -20,8 +20,12 @@
             href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
             rel="stylesheet">
 
+          <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
           <!-- CSS tùy chỉnh RoboMate-01 -->
           <link rel="stylesheet" href="/css/robot-control.css">
+          <link rel="stylesheet" href="/css/microphone.css">
+
         </head>
 
         <body>
@@ -52,7 +56,7 @@
           </main>
 
 
-
+          <script src="/js/voice.js"></script>
         </body>
 
         </html>
