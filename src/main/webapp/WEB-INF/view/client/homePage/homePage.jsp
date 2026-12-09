@@ -25,6 +25,8 @@
           <!-- CSS tùy chỉnh RoboMate-01 -->
           <link rel="stylesheet" href="/css/robot-control.css">
           <link rel="stylesheet" href="/css/microphone.css">
+          <meta name="_csrf" content="${_csrf.token}" />
+          <meta name="_csrf_header" content="${_csrf.headerName}" />
 
         </head>
 
@@ -57,6 +59,7 @@
 
 
           <script src="/js/voice.js"></script>
+          <script src="/js/chatRobot-control.js"></script>
         </body>
 
         </html>

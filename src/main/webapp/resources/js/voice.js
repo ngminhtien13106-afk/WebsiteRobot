@@ -21,6 +21,7 @@ const micButton = document.getElementById("mic-button");
 const messageInput = document.getElementById("chat-message-input");
 const micStatus = document.getElementById("mic-status");
 
+
 let isRecording = false;
 
 // Nhấn Micro
@@ -63,6 +64,56 @@ recognition.onresult = (event) => {
     micStatus.textContent = "Đã nhận diện giọng nói";
 
     // Gửi tin nhắn bằng form hiện tại
-    document.getElementById("btnSendChat")
-        .requestSubmit();
+   
+         
+
+  
 };
+
+recognition.onerror = (event) => {
+    console.error("Lỗi nhận diện:", event.error);
+
+    micStatus.textContent =
+        "Không thể nhận diện giọng nói: " + event.error;
+
+    isRecording = false;
+    micButton.classList.remove("recording");
+};
+
+recognition.onend = () => {
+    isRecording = false;
+
+    micButton.classList.remove("recording");
+};
+
+// const answers = document.querySelectorAll(".answerChat");
+
+// const answerChat = answers[answers.length - 1]?.textContent.trim();
+// speakText(answerChat )
+// // answers.forEach(element => {
+// //   speakText( element.textContent.trim(),"vi-VN");
+// // });
+
+// function speakText(text) {
+//  if (!text || !window.speechSynthesis) {
+//         return;
+//     }
+//     // Dừng nội dung đang đọc trước đó
+//     window.speechSynthesis.cancel();
+
+//     // Tạo đối tượng đọc văn bản
+//     const utterance =
+//         new SpeechSynthesisUtterance(text);
+
+//     // Thiết lập ngôn ngữ
+//     utterance.lang = "vi-VN";
+
+//     // Tốc độ đọc
+//     utterance.rate = 1;
+
+//     // Âm lượng
+//     utterance.volume = 1;
+
+//     // Bắt đầu đọc
+//     window.speechSynthesis.speak(utterance);
+// }

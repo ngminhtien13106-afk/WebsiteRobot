@@ -1,10 +1,13 @@
 package vn.websiteRobot.Controller.user;
 
+import java.util.Map;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.ui.Model;
 
@@ -28,17 +31,19 @@ public class HomePageController {
   }
 
   @PostMapping("/api/robot/chat")
-  public String getValueMessage(
-      @RequestParam("messageContent") String message,
-      RedirectAttributes redirectAttributes) {
-    if (message == null || message.isBlank()) {
-      return "redirect:/";
+  @ResponseBody
+  public Map<String, String> getValueMessage(
+      @RequestParam("messageContent") String message) {
 
-    } else {
-      String answer = geminiService.chat(message);
-      chatHistoryService.saveChatHistory(message, answer);
-    }
-    return "redirect:/";
+    // Gọi Gemini
+    String answer = geminiService.chat(message);
+
+    // Lưu MySQL
+    chatHistoryService.saveChatHistory(message, answer);
+
+    return Map.of(
+        "status", "success",
+        "answer", answer);
   }
 
   @RequestMapping("/robot/chat/delete")

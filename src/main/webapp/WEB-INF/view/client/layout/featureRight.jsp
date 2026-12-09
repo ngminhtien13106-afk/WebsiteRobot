@@ -36,7 +36,7 @@
                   <span class="small text-secondary mb-1 font-mono-tabular">Robot-HT</span>
                   <div class="chat-bubble chat-bubble-robot">
                     <c:if test="${not empty item.answer}">
-                      <p>${item.answer}</p>
+                      <p class="answerChat">${item.answer}</p>
                     </c:if>
 
                   </div>
@@ -60,7 +60,7 @@
               <div class="input-group">
 
                 <input type="text" id="chat-message-input" name="messageContent" class="input-chat form-control py-2"
-                  placeholder="Nhập câu hỏi hoặc lời nhắn cho Robot-HT">
+                  placeholder="Nhập câu hỏi hoặc lời nhắn cho Robot-HT" autocomplete="off">
                 <!-- Nút Micro -->
                 <button type="button" class="mic-button" id="mic-button">
                   <i class="fa-solid fa-microphone"></i>
