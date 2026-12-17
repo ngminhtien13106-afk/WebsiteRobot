@@ -1,43 +1,131 @@
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
 
     const chatForm = document.getElementById("chatInputForm");
     const chatInput = document.getElementById("chat-message-input");
     const chatDisplay = document.getElementById("chatDisplayBox");
     const sendButton = document.getElementById("btnSendChat");
+    const btnNewConser = document.getElementById("btnNewConver");
 
     if (!chatForm || !chatInput || !chatDisplay || !sendButton) {
         console.error("Không tìm thấy thành phần chat!");
         return;
     }
 
-    chatForm.addEventListener("submit", async function (event) {
+    // HIỆU ỨNG GIAO DIỆN
 
-        // BẮT BUỘC: Ngăn trình duyệt chuyển trang
-        event.preventDefault();
+    // Lưu HTML ban đầu của nút gửi
+    const originalSendButton = sendButton.innerHTML;
 
-        const message = chatInput.value.trim();
+    // Tự động cuộn xuống cuối
+    function scrollToBottom() {
+        requestAnimationFrame(() => {
+            chatDisplay.scrollTo({
+                top: chatDisplay.scrollHeight,
+                behavior: "smooth"
+            });
+        });
+    }
 
-        if (!message) return;
+    // Hiệu ứng nút gửi
+    function setSendingState(isSending) {
 
-        // Lấy dữ liệu trước khi xóa input
-        const formData = new FormData(chatForm);
+        sendButton.disabled = isSending;
 
-        // Hiển thị câu hỏi
-        addMessage(message, "user");
+        if (isSending) {
 
-        // làm mới câu hỏi
-        chatInput.value = "";
+            sendButton.innerHTML = `
+                <span class="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"></span>
+                <span>Đang gửi...</span>
+            `;
 
-        // ngăn submit lần nữa
-        sendButton.disabled = true;
+            sendButton.classList.add("sending");
+
+        } else {
+
+            sendButton.innerHTML = originalSendButton;
+            sendButton.classList.remove("sending");
+
+        }
+    }
+
+    // Robot đang suy nghĩ
+    function showTypingIndicator() {
+
+        removeTypingIndicator();
+
+        const wrapper = document.createElement("div");
+
+        wrapper.className = "chat-message robot-message typing-message";
+        wrapper.id = "robotTypingIndicator";
+
+        wrapper.innerHTML = `
+            <div class="robot-avatar">
+                <i class="bi bi-robot"></i>
+            </div>
+
+            <div class="robot-message-content">
+
+                <span class="message-sender">
+                    RoboMate
+                    <span class="thinking-text">
+                        đang suy nghĩ
+                    </span>
+                </span>
+
+                <div class="typing-bubble">
+
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <span class="typing-caption">
+                        Đang xử lý câu hỏi của bạn...
+                    </span>
+
+                </div>
+
+            </div>
+        `;
+
+        chatDisplay.appendChild(wrapper);
+
+        scrollToBottom();
+    }
+
+    // Xóa hiệu ứng suy nghĩ
+    function removeTypingIndicator() {
+
+        const indicator = document.getElementById(
+            "robotTypingIndicator"
+        );
+
+        if (indicator) {
+
+            indicator.classList.add("typing-exit");
+
+            setTimeout(() => {
+                indicator.remove();
+            }, 150);
+
+        }
+    }
+
+    // LOAD CHAT HISTORY
+
+    async function loadChatHistory() {
+
+        if (conversationId === null) return;
 
         try {
 
-            const response = await fetch("/api/robot/chat", {
-    method: "POST",
-    body: formData
-});
+            const response = await fetch(
+                `/api/robot/chat/history?conversationId=${conversationId}`
+            );
 
             if (!response.ok) {
                 throw new Error("HTTP " + response.status);
@@ -45,29 +133,211 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const data = await response.json();
 
+            chatDisplay.innerHTML = "";
+
+            data.forEach(item => {
+
+                addMessage(item.question, "user");
+
+                addMessage(item.answer, "robot");
+
+            });
+
+            scrollToBottom();
+
+        } catch (error) {
+
+            console.error("Lỗi tải lịch sử:", error);
+
+        }
+    }
+
+    let conversationId = localStorage.getItem("conversationId");
+
+    // CREATE CONVERSATION
+
+    async function createConversation() {
+
+        // Nếu đã có ID thì sử dụng lại
+        if (conversationId !== null) {
+
+            conversationId = Number(conversationId);
+
+            console.log("Sử dụng phiên cũ:", conversationId);
+
+            return;
+        }
+
+        // Nếu chưa có ID thì tạo phiên mới
+        try {
+
+            const response = await fetch(
+                "/robot/chat/createConver",
+                {
+                    method: "POST"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            conversationId = data.conversationId;
+
+            // Lưu ID vào trình duyệt
+            localStorage.setItem("conversationId", conversationId);
+
+            console.log("Tạo phiên mới:", conversationId);
+
+        } catch (error) {
+
+            console.error("Lỗi tạo Conversation:", error);
+
+            addMessage(
+                "Không thể tạo phiên trò chuyện!",
+                "robot"
+            );
+
+        }
+    }
+
+    // NEW CONVERSATION
+
+    async function startNewConversation() {
+
+        localStorage.removeItem("conversationId");
+
+        conversationId = null;
+
+        sendButton.disabled = true;
+
+        try {
+
+            await createConversation();
+
+            chatDisplay.innerHTML = "";
+
+        } catch (error) {
+
+            console.error("Lỗi tạo phiên mới:", error);
+
+        } finally {
+
+            sendButton.disabled = conversationId === null;
+
+        }
+    }
+
+    // INITIALIZATION
+
+    sendButton.disabled = true;
+
+    await createConversation();
+
+    await loadChatHistory();
+
+    sendButton.disabled = conversationId === null;
+
+    // Sự kiện New Conversation
+    if (btnNewConser) {
+
+        btnNewConser.addEventListener("click", function (event) {
+
+            event.preventDefault();
+
+            startNewConversation();
+
+        });
+    }
+
+    // SEND MESSAGE
+
+    chatForm.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const message = chatInput.value.trim();
+
+        if (!message || conversationId === null || sendButton.disabled) {
+            return;
+        }
+
+        const formData = new FormData(chatForm);
+
+        // Thêm Conversation ID vào dữ liệu gửi đi
+        formData.append("conversationId", conversationId);
+
+        // Hiển thị tin nhắn người dùng
+        addMessage(message, "user");
+
+        chatInput.value = "";
+
+        // Hiệu ứng đang gửi
+        setSendingState(true);
+
+        // Robot bắt đầu suy nghĩ
+        showTypingIndicator();
+
+        try {
+
+            const response = await fetch("/api/robot/chat", {
+
+                method: "POST",
+
+                body: formData
+
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            removeTypingIndicator();
+
             if (data.status === "success") {
 
-                // Hiển thị câu trả lời trong khung chat cũ
+                // Hiển thị câu trả lời của Qwen3
                 addMessage(data.answer, "robot");
+
+            } else {
+
+                throw new Error("API trả về lỗi");
 
             }
 
         } catch (error) {
 
+            removeTypingIndicator();
+
             console.error("Lỗi gửi tin nhắn:", error);
 
-            addMessage("Không thể kết nối đến Robot!", "robot");
+            addMessage(
+                "Không thể kết nối đến Robot!",
+                "robot"
+            );
 
         } finally {
 
-            sendButton.disabled = false;
+            setSendingState(false);
+
             chatInput.focus();
 
         }
 
     });
 
+    // DISPLAY MESSAGE
+ 
+
     function addMessage(message, sender) {
+
+        if (message === null || message === undefined || message === "") {
+            return;
+        }
 
         const wrapper = document.createElement("div");
         const label = document.createElement("span");
@@ -76,29 +346,39 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (sender === "user") {
 
-            wrapper.className = "d-flex flex-column align-items-end";
-            label.textContent = "Người điều khiển";
-            bubble.className = "chat-bubble chat-bubble-user";
+            wrapper.className =
+                "chat-message user-message";
+
+            label.textContent = "Bạn";
+
+            bubble.className =
+                "chat-bubble chat-bubble-user";
 
         } else {
 
-            wrapper.className = "d-flex flex-column align-items-start";
-            label.textContent = "Robot-HT";
-            bubble.className = "chat-bubble chat-bubble-robot";
+            wrapper.className =
+                "chat-message robot-message";
+
+            label.textContent = "RoboMate";
+
+            bubble.className =
+                "chat-bubble chat-bubble-robot";
 
         }
 
-        label.className = "small text-secondary mb-1";
+        label.className = "message-sender";
 
         paragraph.textContent = message;
 
         bubble.appendChild(paragraph);
+
         wrapper.appendChild(label);
+
         wrapper.appendChild(bubble);
 
         chatDisplay.appendChild(wrapper);
 
-        chatDisplay.scrollTop = chatDisplay.scrollHeight;
+        scrollToBottom();
     }
 
 });

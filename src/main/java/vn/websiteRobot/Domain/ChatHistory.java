@@ -8,6 +8,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -22,6 +24,10 @@ public class ChatHistory {
   private String question;
   @Column(columnDefinition = "MEDIUMTEXT ")
   private String answer;
+
+  @ManyToOne
+  @JoinColumn(name = "conversationId")
+  private Conversation conversation;
 
   private LocalDateTime createdAt;
 
@@ -55,6 +61,14 @@ public class ChatHistory {
 
   public void setCreatedAt(LocalDateTime createdAt) {
     this.createdAt = createdAt;
+  }
+
+  public Conversation getConversation() {
+    return conversation;
+  }
+
+  public void setConversation(Conversation conversation) {
+    this.conversation = conversation;
   }
 
 }

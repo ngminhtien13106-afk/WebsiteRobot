@@ -5,32 +5,56 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.google.genai.Chat;
+
 
 import vn.websiteRobot.Domain.ChatHistory;
+import vn.websiteRobot.Domain.Conversation;
 import vn.websiteRobot.Repository.ChatHistoryRepository;
+import vn.websiteRobot.Repository.ConversationRepository;
 
 @Service
 public class ChatHistoryService {
 
-  @Autowired
-  private ChatHistoryRepository chatHistoryRepository;
+  private final ChatHistoryRepository chatHistoryRepository;
+  private final ConversationRepository conversationRepository;
 
-  public void saveChatHistory(String message, String answer) {
+  public ChatHistoryService(
+      ChatHistoryRepository chatHistoryRepository,
+      ConversationRepository conversationRepository) {
+
+    this.chatHistoryRepository = chatHistoryRepository;
+    this.conversationRepository = conversationRepository;
+  }
+
+  public void saveChatHistory(
+      Long conversationId,
+      String message,
+      String answer) {
+
+    Conversation conversation = conversationRepository
+        .findById(conversationId)
+        .orElseThrow(() -> new RuntimeException("Conversation not found"));
+
     ChatHistory chatHistory = new ChatHistory();
-  
-      chatHistory.setAnswer(answer);
-      chatHistory.setQuestion(message);
-      chatHistoryRepository.save(chatHistory);
-    
+
+    chatHistory.setConversation(conversation);
+    chatHistory.setQuestion(message);
+    chatHistory.setAnswer(answer);
+
+    chatHistoryRepository.save(chatHistory);
   }
 
-  public List<ChatHistory> getChatHistory() {
-    return this.chatHistoryRepository.findAllByOrderByCreatedAtAsc();
+  public Long createConversation() {
+
+    Conversation conversation = new Conversation();
+
+    Conversation savedConversation = conversationRepository.save(conversation);
+
+    return savedConversation.getId();
   }
 
-  public void deleteChatHistory() {
-    this.chatHistoryRepository.deleteAll();
+  public List<ChatHistory> getChatHistory(Long id) {
+    return this.chatHistoryRepository.findByConversation_IdOrderByCreatedAtAsc(id);
   }
 
 }

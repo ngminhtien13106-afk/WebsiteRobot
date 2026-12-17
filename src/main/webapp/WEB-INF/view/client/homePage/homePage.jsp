@@ -32,21 +32,13 @@
 
         <body>
 
-          <jsp:include page="../layout/header.jsp" />
 
 
-          <main class="container-xl py-4 ">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-              <div>
-                <h1 class="h4 fw-bold mb-1">Bảng điều khiển vận hành &amp; Giao tiếp</h1>
-                <p class="text-secondary small mb-0">Gửi lệnh di chuyển trực tiếp hoặc trò chuyện với trợ lý
-                  Robot-HT</p>
-              </div>
 
-            </div>
+          <main class="container-xl  ">
+
 
             <div class="row g-4 align-items-stretch">
-              <!-- Left -->
               <jsp:include page="../layout/featureLeft.jsp" />
 
               <!-- Right -->

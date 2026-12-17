@@ -1,55 +1,77 @@
 package vn.websiteRobot.Controller.user;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.ui.Model;
 
+import vn.websiteRobot.Domain.DTO.ChatHistoryResponse;
 import vn.websiteRobot.Service.ChatHistoryService;
-import vn.websiteRobot.Service.GeminiService;
+
+import vn.websiteRobot.Service.ModelQwenService;
 
 @Controller
 public class HomePageController {
-  private final GeminiService geminiService;
+  private final ModelQwenService modelQwenService;
+  // private final GeminiService geminiService;
   private final ChatHistoryService chatHistoryService;
 
-  public HomePageController(GeminiService geminiService, ChatHistoryService chatHistoryService) {
-    this.geminiService = geminiService;
+  public HomePageController(ModelQwenService modelQwenService,
+      ChatHistoryService chatHistoryService) {
+    this.modelQwenService = modelQwenService;
     this.chatHistoryService = chatHistoryService;
   }
 
-  @RequestMapping("/")
-  public String showHomePage(Model model) {
-    model.addAttribute("chatHistory", chatHistoryService.getChatHistory());
+  // Hiển thị trang chủ
+  @GetMapping("/")
+  public String showHomePage() {
     return "client/homePage/homePage";
+  }
+
+  @GetMapping("/api/robot/chat/history")
+  @ResponseBody
+  public List<ChatHistoryResponse> getChatHistory(
+      @RequestParam Long conversationId) {
+
+    return chatHistoryService
+        .getChatHistory(conversationId)
+        .stream()
+        .map(item -> new ChatHistoryResponse(
+            item.getQuestion(),
+            item.getAnswer()))
+        .toList();
   }
 
   @PostMapping("/api/robot/chat")
   @ResponseBody
-  public Map<String, String> getValueMessage(
-      @RequestParam("messageContent") String message) {
+  public Map<String, Object> getValueMessage(
+      @RequestParam("messageContent") String message,
+      @RequestParam("conversationId") Long conversationId) {
 
-    // Gọi Gemini
-    String answer = geminiService.chat(message);
+    String answer = modelQwenService.chat(message);
 
-    // Lưu MySQL
-    chatHistoryService.saveChatHistory(message, answer);
+    chatHistoryService.saveChatHistory(
+        conversationId, message, answer);
 
     return Map.of(
         "status", "success",
-        "answer", answer);
+        "answer", answer,
+        "conversationId", conversationId);
   }
 
-  @RequestMapping("/robot/chat/delete")
-  public String deleteChatHistory() {
-    this.chatHistoryService.deleteChatHistory();
+  @PostMapping("/robot/chat/createConver")
+  @ResponseBody
+  public Map<String, Object> createConversation() {
 
-    return "redirect:/";
+    Long conversationId = chatHistoryService.createConversation();
+
+    return Map.of(
+        "status", "success",
+        "conversationId", conversationId);
   }
 }
