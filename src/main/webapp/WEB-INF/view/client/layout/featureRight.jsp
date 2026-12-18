@@ -29,24 +29,23 @@
         <!-- Chat Display -->
         <div id="chatDisplayBox" class="chat-display-area">
 
-          <c:if test="${not empty chatHistory}">
-            <div class="chat-welcome" id="chatWelcome">
-              <div class="welcome-avatar">
-                <i class="bi bi-robot"></i>
-              </div>
-
-              <h3>Xin chào! Tôi là RoboMate 👋</h3>
-
-              <p>
-                Tôi có thể giúp bạn luyện tập tiếng Việt,
-                English, 日本語 và 한국어.
-              </p>
-
-              <span class="welcome-hint">
-                Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
-              </span>
+          <div class="chat-welcome" id="chatWelcome">
+            <div class="welcome-avatar">
+              <i class="bi bi-robot"></i>
             </div>
-          </c:if>
+
+            <h3>Xin chào! Tôi là RoboMate 👋</h3>
+
+            <p>
+              Tôi có thể giúp bạn luyện tập tiếng Việt,
+              English, 日本語 và 한국어.
+            </p>
+
+            <span class="welcome-hint">
+              Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
+            </span>
+          </div>
+
 
           <c:forEach var="item" items="${chatHistory}">
 

@@ -28,42 +28,50 @@
               ĐIỀU HƯỚNG
             </span>
 
-            <button type="button" class="rm-sidebar-item active" data-feature="history">
+            <button type="button" class="rm-sidebar-item active" data-feature="new-chat">
+
+              <i class="bi bi-chat-left-text "></i>
+              <a href="/" style="text-decoration: none;"> <span>Cuộc trò chuyện</span></a>
+            </button>
+
+            <button type=" button" class="rm-sidebar-item " data-feature="history">
 
               <i class="bi bi-clock-history"></i>
-              <span>Lịch sử trò chuyện</span>
+              <a href="/page/conversation" style="text-decoration: none;"> <span>Lịch sử trò chuyện</span></a>
             </button>
 
-            <button type="button" class="rm-sidebar-item" data-feature="new-chat">
 
-              <i class="bi bi-plus-circle"></i>
-              <span>Cuộc trò chuyện mới</span>
-            </button>
 
           </div>
 
           <div class="rm-sidebar-section">
 
             <span class="rm-sidebar-heading">
-              CÔNG CỤ
+              Ngôn ngữ trả lời
             </span>
 
             <button type="button" class="rm-sidebar-item" data-feature="language">
 
               <i class="bi bi-translate"></i>
-              <span>Luyện tập ngoại ngữ</span>
+              <span>Tiếng việt</span>
             </button>
 
             <button type="button" class="rm-sidebar-item" data-feature="voice">
 
-              <i class="bi bi-mic"></i>
-              <span>Cài đặt giọng nói</span>
+              <i class="bi bi-translate"></i>
+              <span>한국인</span>
             </button>
 
             <button type="button" class="rm-sidebar-item" data-feature="settings">
 
-              <i class="bi bi-gear"></i>
-              <span>Cài đặt</span>
+              <i class="bi bi-translate"></i>
+              <span>English</span>
+            </button>
+
+            <button type="button" class="rm-sidebar-item" data-feature="settings">
+
+              <i class="bi bi-translate"></i>
+              <span>中国人</span>
             </button>
 
           </div>

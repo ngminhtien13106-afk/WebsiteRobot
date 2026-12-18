@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             const data = await response.json();
 
-            chatDisplay.innerHTML = "";
+            // chatDisplay.innerHTML = "";
 
             data.forEach(item => {
 
