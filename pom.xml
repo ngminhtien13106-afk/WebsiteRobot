@@ -12,6 +12,7 @@
 	<groupId>vn</groupId>
 	<artifactId>websiteRobot</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+	<packaging>war</packaging>
 	<!-- PHẦN 1: QUẢN LÝ PHIÊN BẢN -->
 	<dependencyManagement>
 		<dependencies>
@@ -96,7 +97,11 @@
 			<groupId>org.glassfish.web</groupId>
 			<artifactId>jakarta.servlet.jsp.jstl</artifactId>
 		</dependency>
-
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-tomcat</artifactId>
+			<scope>provided</scope>
+		</dependency>
 		<!-- validate -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
