@@ -44,14 +44,7 @@ public class ChatHistoryService {
     chatHistoryRepository.save(chatHistory);
   }
 
-  public Long createConversation() {
-
-    Conversation conversation = new Conversation();
-
-    Conversation savedConversation = conversationRepository.save(conversation);
-
-    return savedConversation.getId();
-  }
+ 
 
   public List<ChatHistory> getChatHistory(Long id) {
     return this.chatHistoryRepository.findByConversation_IdOrderByCreatedAtAsc(id);

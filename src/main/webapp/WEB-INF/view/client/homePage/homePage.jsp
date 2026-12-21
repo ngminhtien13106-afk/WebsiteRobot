@@ -28,6 +28,7 @@
           <meta name="_csrf" content="${_csrf.token}" />
           <meta name="_csrf_header" content="${_csrf.headerName}" />
 
+
         </head>
 
         <body>
@@ -44,7 +45,7 @@
               <!-- Right -->
               <jsp:include page="../layout/featureRight.jsp" />
 
-
+              <input type="hidden" id="currentConversationId" value="${conversationId}">
 
             </div>
           </main>
@@ -52,6 +53,7 @@
 
           <script src="/js/voice.js"></script>
           <script src="/js/chatRobot-control.js"></script>
+
         </body>
 
         </html>

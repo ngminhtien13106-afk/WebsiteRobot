@@ -6,114 +6,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     const chatDisplay = document.getElementById("chatDisplayBox");
     const sendButton = document.getElementById("btnSendChat");
     const btnNewConser = document.getElementById("btnNewConver");
+    const currentConversationElement = document.getElementById("currentConversationId");
+    const pageConversationId = currentConversationElement?.value;
 
     if (!chatForm || !chatInput || !chatDisplay || !sendButton) {
         console.error("Không tìm thấy thành phần chat!");
         return;
     }
 
-    // HIỆU ỨNG GIAO DIỆN
-
-    // Lưu HTML ban đầu của nút gửi
-    const originalSendButton = sendButton.innerHTML;
-
-    // Tự động cuộn xuống cuối
-    function scrollToBottom() {
-        requestAnimationFrame(() => {
-            chatDisplay.scrollTo({
-                top: chatDisplay.scrollHeight,
-                behavior: "smooth"
-            });
-        });
-    }
-
-    // Hiệu ứng nút gửi
-    function setSendingState(isSending) {
-
-        sendButton.disabled = isSending;
-
-        if (isSending) {
-
-            sendButton.innerHTML = `
-                <span class="spinner-border spinner-border-sm"
-                      role="status"
-                      aria-hidden="true"></span>
-                <span>Đang gửi...</span>
-            `;
-
-            sendButton.classList.add("sending");
-
-        } else {
-
-            sendButton.innerHTML = originalSendButton;
-            sendButton.classList.remove("sending");
-
-        }
-    }
-
-    // Robot đang suy nghĩ
-    function showTypingIndicator() {
-
-        removeTypingIndicator();
-
-        const wrapper = document.createElement("div");
-
-        wrapper.className = "chat-message robot-message typing-message";
-        wrapper.id = "robotTypingIndicator";
-
-        wrapper.innerHTML = `
-            <div class="robot-avatar">
-                <i class="bi bi-robot"></i>
-            </div>
-
-            <div class="robot-message-content">
-
-                <span class="message-sender">
-                    RoboMate
-                    <span class="thinking-text">
-                        đang suy nghĩ
-                    </span>
-                </span>
-
-                <div class="typing-bubble">
-
-                    <div class="typing-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-
-                    <span class="typing-caption">
-                        Đang xử lý câu hỏi của bạn...
-                    </span>
-
-                </div>
-
-            </div>
-        `;
-
-        chatDisplay.appendChild(wrapper);
-
-        scrollToBottom();
-    }
-
-    // Xóa hiệu ứng suy nghĩ
-    function removeTypingIndicator() {
-
-        const indicator = document.getElementById(
-            "robotTypingIndicator"
-        );
-
-        if (indicator) {
-
-            indicator.classList.add("typing-exit");
-
-            setTimeout(() => {
-                indicator.remove();
-            }, 150);
-
-        }
-    }
+   
 
     // LOAD CHAT HISTORY
 
@@ -152,56 +53,64 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
     }
 
-    let conversationId = localStorage.getItem("conversationId");
+   let conversationId = pageConversationId
+    ? Number(pageConversationId)
+    : localStorage.getItem("conversationId");
 
     // CREATE CONVERSATION
+async function createConversation() {
 
-    async function createConversation() {
+    // Nếu đã có Conversation ID
+    if (conversationId !== null) {
 
-        // Nếu đã có ID thì sử dụng lại
-        if (conversationId !== null) {
+        conversationId = Number(conversationId);
 
-            conversationId = Number(conversationId);
+        // Đồng bộ ID vào LocalStorage
+        localStorage.setItem(
+            "conversationId",
+            conversationId
+        );
 
-            console.log("Sử dụng phiên cũ:", conversationId);
+        console.log("Sử dụng phiên:", conversationId);
 
-            return;
-        }
-
-        // Nếu chưa có ID thì tạo phiên mới
-        try {
-
-            const response = await fetch(
-                "/robot/chat/createConver",
-                {
-                    method: "POST"
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("HTTP " + response.status);
-            }
-
-            const data = await response.json();
-
-            conversationId = data.conversationId;
-
-            // Lưu ID vào trình duyệt
-            localStorage.setItem("conversationId", conversationId);
-
-            console.log("Tạo phiên mới:", conversationId);
-
-        } catch (error) {
-
-            console.error("Lỗi tạo Conversation:", error);
-
-            addMessage(
-                "Không thể tạo phiên trò chuyện!",
-                "robot"
-            );
-
-        }
+        return;
     }
+
+    // Nếu chưa có ID thì tạo Conversation mới
+    try {
+
+        const response = await fetch(
+            "/robot/chat/createConver",
+            {
+                method: "POST"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        conversationId = data.conversationId;
+
+        localStorage.setItem(
+            "conversationId",
+            conversationId
+        );
+
+        console.log("Tạo phiên mới:", conversationId);
+
+    } catch (error) {
+
+        console.error("Lỗi tạo Conversation:", error);
+
+        addMessage(
+            "Không thể tạo phiên trò chuyện!",
+            "robot"
+        );
+    }
+}
 
     // NEW CONVERSATION
 
@@ -217,7 +126,26 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             await createConversation();
 
-            chatDisplay.innerHTML = "";
+          chatDisplay.innerHTML = `
+    <div class="chat-welcome" id="chatWelcome">
+
+        <div class="welcome-avatar">
+            <i class="bi bi-robot"></i>
+        </div>
+
+        <h3>Xin chào! Tôi là RoboMate 👋</h3>
+
+        <p>
+            Tôi có thể giúp bạn luyện tập tiếng Việt,
+            English, 日本語 và 한국어.
+        </p>
+
+        <span class="welcome-hint">
+            Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
+        </span>
+
+    </div>
+`;
 
         } catch (error) {
 
@@ -380,5 +308,106 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         scrollToBottom();
     }
+ // HIỆU ỨNG GIAO DIỆN
 
+    // Lưu HTML ban đầu của nút gửi
+    const originalSendButton = sendButton.innerHTML;
+
+    // Tự động cuộn xuống cuối
+    function scrollToBottom() {
+        requestAnimationFrame(() => {
+            chatDisplay.scrollTo({
+                top: chatDisplay.scrollHeight,
+                behavior: "smooth"
+            });
+        });
+    }
+
+    // Hiệu ứng nút gửi
+    function setSendingState(isSending) {
+
+        sendButton.disabled = isSending;
+
+        if (isSending) {
+
+            sendButton.innerHTML = `
+                <span class="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"></span>
+                <span>Đang gửi...</span>
+            `;
+
+            sendButton.classList.add("sending");
+
+        } else {
+
+            sendButton.innerHTML = originalSendButton;
+            sendButton.classList.remove("sending");
+
+        }
+    }
+
+    // Robot đang suy nghĩ
+    function showTypingIndicator() {
+
+        removeTypingIndicator();
+
+        const wrapper = document.createElement("div");
+
+        wrapper.className = "chat-message robot-message typing-message";
+        wrapper.id = "robotTypingIndicator";
+
+        wrapper.innerHTML = `
+            <div class="robot-avatar">
+                <i class="bi bi-robot"></i>
+            </div>
+
+            <div class="robot-message-content">
+
+                <span class="message-sender">
+                    RoboMate
+                    <span class="thinking-text">
+                        đang suy nghĩ
+                    </span>
+                </span>
+
+                <div class="typing-bubble">
+
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <span class="typing-caption">
+                        Đang xử lý câu hỏi của bạn...
+                    </span>
+
+                </div>
+
+            </div>
+        `;
+
+        chatDisplay.appendChild(wrapper);
+
+        scrollToBottom();
+    }
+
+    // Xóa hiệu ứng suy nghĩ
+    function removeTypingIndicator() {
+
+        const indicator = document.getElementById(
+            "robotTypingIndicator"
+        );
+
+        if (indicator) {
+
+            indicator.classList.add("typing-exit");
+
+            setTimeout(() => {
+                indicator.remove();
+            }, 150);
+
+        }
+    }
 });

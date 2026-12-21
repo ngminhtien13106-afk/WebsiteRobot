@@ -28,17 +28,21 @@
               ĐIỀU HƯỚNG
             </span>
 
-            <button type="button" class="rm-sidebar-item active" data-feature="new-chat">
 
-              <i class="bi bi-chat-left-text "></i>
-              <a href="/" style="text-decoration: none;"> <span>Cuộc trò chuyện</span></a>
-            </button>
 
-            <button type=" button" class="rm-sidebar-item " data-feature="history">
 
-              <i class="bi bi-clock-history"></i>
-              <a href="/page/conversation" style="text-decoration: none;"> <span>Lịch sử trò chuyện</span></a>
-            </button>
+            <a href="/" style="text-decoration: none;" class="rm-sidebar-item active"> <i
+                class="bi bi-chat-left-text "></i> <span>Cuộc trò
+                chuyện</span></a>
+
+
+
+
+
+            <a href="/page/conversation" style="text-decoration: none;" class="rm-sidebar-item "> <i
+                class="bi bi-clock-history"></i> <span>Lịch
+                sử trò chuyện</span></a>
+
 
 
 
@@ -76,31 +80,6 @@
 
           </div>
 
-          <!-- Conversation History -->
-          <div class="rm-sidebar-section rm-history-section">
-
-            <div class="rm-sidebar-heading-row">
-              <span class="rm-sidebar-heading">
-                GẦN ĐÂY
-              </span>
-
-              <i class="bi bi-three-dots"></i>
-            </div>
-
-            <div id="sidebarConversationList">
-
-              <!--
-                    Danh sách cuộc trò chuyện sẽ được
-                    tải từ dữ liệu Conversation trong database.
-                    -->
-
-              <div class="rm-history-empty">
-                Chưa có cuộc trò chuyện
-              </div>
-
-            </div>
-
-          </div>
 
         </div>
 

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import vn.websiteRobot.Domain.DTO.ChatHistoryResponse;
 import vn.websiteRobot.Service.ChatHistoryService;
-
+import vn.websiteRobot.Service.ConversationService;
 import vn.websiteRobot.Service.ModelQwenService;
 
 @Controller
@@ -20,11 +20,13 @@ public class HomePageController {
   private final ModelQwenService modelQwenService;
   // private final GeminiService geminiService;
   private final ChatHistoryService chatHistoryService;
+  private final ConversationService conversationService;
 
   public HomePageController(ModelQwenService modelQwenService,
-      ChatHistoryService chatHistoryService) {
+      ChatHistoryService chatHistoryService, ConversationService conversationService) {
     this.modelQwenService = modelQwenService;
     this.chatHistoryService = chatHistoryService;
+    this.conversationService = conversationService;
   }
 
   // Hiển thị trang chủ
@@ -68,7 +70,7 @@ public class HomePageController {
   @ResponseBody
   public Map<String, Object> createConversation() {
 
-    Long conversationId = chatHistoryService.createConversation();
+    Long conversationId = conversationService.createConversation();
 
     return Map.of(
         "status", "success",

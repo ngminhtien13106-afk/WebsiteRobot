@@ -3,6 +3,7 @@ package vn.websiteRobot.Domain;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,10 +16,12 @@ public class Conversation {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private long id;
-  
-  private LocalDateTime createdAt;
 
-  @OneToMany(mappedBy = "conversation")
+  private LocalDateTime createdAt;
+  // CascadeType.ALL Lan truyền các thao tác từ cha sang con
+  // orphanRemoval = true Xóa ChatHistory khi bị loại khỏi danh sách của
+  // Conversation
+  @OneToMany(mappedBy = "conversation", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ChatHistory> ChatHistory;
 
   public long getId() {
