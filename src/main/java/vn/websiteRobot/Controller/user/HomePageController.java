@@ -3,14 +3,16 @@ package vn.websiteRobot.Controller.user;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import vn.websiteRobot.Domain.DTO.ChatHistoryResponse;
+import vn.websiteRobot.Domain.DTO.RobotChatRequest;
 import vn.websiteRobot.Service.ChatHistoryService;
 import vn.websiteRobot.Service.ConversationService;
 import vn.websiteRobot.Service.ModelQwenService;
@@ -53,9 +55,12 @@ public class HomePageController {
   @ResponseBody
   public Map<String, Object> getValueMessage(
       @RequestParam("messageContent") String message,
-      @RequestParam("conversationId") Long conversationId) {
+      @RequestParam("conversationId") Long conversationId,
+      @RequestParam("responseLanguage") String responseLanguage) {
 
-    String answer = modelQwenService.chat(message);
+    String answer = modelQwenService.chat(
+        message,
+        responseLanguage);
 
     chatHistoryService.saveChatHistory(
         conversationId, message, answer);
@@ -76,4 +81,5 @@ public class HomePageController {
         "status", "success",
         "conversationId", conversationId);
   }
+
 }

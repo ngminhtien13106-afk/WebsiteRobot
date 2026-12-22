@@ -38,7 +38,7 @@
 
             <p>
               Tôi có thể giúp bạn luyện tập tiếng Việt,
-              English, 日本語 và 한국어.
+              English, 日本語 và 한국어...
             </p>
 
             <span class="welcome-hint">

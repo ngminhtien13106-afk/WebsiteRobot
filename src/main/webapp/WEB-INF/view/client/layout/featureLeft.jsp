@@ -47,29 +47,25 @@
                 Ngôn ngữ trả lời
               </span>
 
-              <button type="button" class="rm-sidebar-item" data-feature="language">
-
+              <div class="language-option rm-sidebar-item" data-language="Vietnamese">
                 <i class="bi bi-translate"></i>
-                <span>Tiếng việt</span>
-              </button>
+                <span>Tiếng Việt</span>
+              </div>
 
-              <button type="button" class="rm-sidebar-item" data-feature="voice">
-
+              <div class="language-option rm-sidebar-item" data-language="Korean">
                 <i class="bi bi-translate"></i>
-                <span>한국인</span>
-              </button>
+                <span>한국어</span>
+              </div>
 
-              <button type="button" class="rm-sidebar-item" data-feature="settings">
-
+              <div class="language-option rm-sidebar-item" data-language="English">
                 <i class="bi bi-translate"></i>
                 <span>English</span>
-              </button>
+              </div>
 
-              <button type="button" class="rm-sidebar-item" data-feature="settings">
-
+              <div class="language-option rm-sidebar-item" data-language="Japanese">
                 <i class="bi bi-translate"></i>
-                <span>中国人</span>
-              </button>
+                <span>日本語</span>
+              </div>
 
             </div>
 

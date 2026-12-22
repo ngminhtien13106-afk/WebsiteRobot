@@ -26,26 +26,45 @@ public class ModelQwenService {
     this.model = model;
   }
 
-  public String chat(String message) {
+  /**
+   * Gửi tin nhắn đến Qwen3 thông qua Ollama API.
+   */
+  public String chat(String message, String responseLanguage) {
+
+    if (message == null || message.isBlank()) {
+      throw new IllegalArgumentException("Tin nhắn không được để trống");
+    }
+    if (responseLanguage == null || responseLanguage.isBlank()) {
+      throw new IllegalArgumentException("Tải ngôn ngữ thất bại");
+    }
+
+    // System Prompt định nghĩa vai trò của RoboMate
 
     String systemPrompt = """
-        Bạn là RoboMate, robot hỗ trợ luyện ngoại ngữ.
+        Bạn là RoboMate, AI Language Speaking Coach.
 
-        Bạn hỗ trợ:
-        - Tiếng Việt
-        - English
-        - 日本語
-        - 한국어
+        Người dùng có thể nói bằng bất kỳ ngôn ngữ nào.
 
-        Hãy trả lời bằng ngôn ngữ người dùng đang sử dụng.
-        Giải thích ngắn gọn, tự nhiên và dễ hiểu.
-        Khi người dùng mắc lỗi ngữ pháp,
-        hãy sửa lỗi và giải thích.
-        """;
+        QUY TẮC BẮT BUỘC:
+        Luôn trả lời bằng ngôn ngữ: %s
 
+        Không được thay đổi ngôn ngữ trả lời
+        dựa trên ngôn ngữ đầu vào.
+
+        Khi phát hiện lỗi:
+        - Chỉ ra lỗi.
+        - Đưa ra câu đúng.
+        - Giải thích lỗi.
+        - Yêu cầu người dùng thực hành lại.
+
+        Luôn duy trì hội thoại luyện nói.
+        """.formatted(responseLanguage);
+
+    // Tạo request gửi đến Ollama
     Map<String, Object> request = Map.of(
         "model", model,
         "stream", false,
+        "think", false,
         "messages", List.of(
             Map.of(
                 "role", "system",
@@ -54,8 +73,8 @@ public class ModelQwenService {
                 "role", "user",
                 "content", message)));
 
-    // Gửi request đến Ollama
-    Map response = restClient.post()
+    // Gọi Ollama API
+    Map<String, Object> response = restClient.post()
         .uri("/api/chat")
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
@@ -66,20 +85,20 @@ public class ModelQwenService {
       throw new RuntimeException("Ollama không trả về dữ liệu");
     }
 
-    // Lấy object message
+    // Lấy message từ response
     Object messageObject = response.get("message");
 
-    if (!(messageObject instanceof Map)) {
-      throw new RuntimeException("Không tìm thấy message trong response");
+    if (!(messageObject instanceof Map<?, ?> resultMessage)) {
+      throw new RuntimeException(
+          "Không tìm thấy message trong response Ollama");
     }
 
-    Map resultMessage = (Map) messageObject;
-
-    // Lấy nội dung content
+    // Lấy content
     Object content = resultMessage.get("content");
 
-    if (content == null) {
-      throw new RuntimeException("Ollama không trả về nội dung");
+    if (content == null || content.toString().isBlank()) {
+      throw new RuntimeException(
+          "Qwen3 không trả về nội dung phản hồi");
     }
 
     return content.toString();

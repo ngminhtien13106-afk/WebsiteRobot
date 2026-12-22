@@ -15,6 +15,39 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
    
+// Ngôn ngữ RoboMate sẽ sử dụng để trả lời
+let selectedResponseLanguage =
+    localStorage.getItem("responseLanguage") || "English";
+// LANGUAGE SELECTION
+
+document.querySelectorAll(".language-option").forEach(option => {
+
+    option.addEventListener("click", function (event) {
+
+        event.preventDefault();
+
+        selectedResponseLanguage = this.dataset.language;
+
+        // Lưu lựa chọn để không mất khi tải lại trang
+        localStorage.setItem(
+            "responseLanguage",
+            selectedResponseLanguage
+        );
+
+        console.log(
+            "Ngôn ngữ trả lời:",
+            selectedResponseLanguage
+        );
+
+        // Cập nhật trạng thái giao diện
+        document.querySelectorAll(".language-option")
+            .forEach(item => item.classList.remove("active"));
+
+        this.classList.add("active");
+
+    });
+
+});
 
     // LOAD CHAT HISTORY
 
@@ -137,7 +170,7 @@ async function createConversation() {
 
         <p>
             Tôi có thể giúp bạn luyện tập tiếng Việt,
-            English, 日本語 và 한국어.
+            English, 日本語 và 한국어...
         </p>
 
         <span class="welcome-hint">
@@ -196,6 +229,8 @@ async function createConversation() {
 
         // Thêm Conversation ID vào dữ liệu gửi đi
         formData.append("conversationId", conversationId);
+        // Ngôn ngữ RoboMate phải trả lời
+        formData.append("responseLanguage", selectedResponseLanguage);
 
         // Hiển thị tin nhắn người dùng
         addMessage(message, "user");
