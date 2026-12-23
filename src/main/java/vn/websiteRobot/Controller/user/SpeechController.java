@@ -22,12 +22,13 @@ public class SpeechController {
 
   @PostMapping(value = "/api/robot/stt", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Map<String, Object>> speechToText(
-      @RequestParam("audio") MultipartFile audioFile) {
-    String transcript = whisperService.speechToText(audioFile);
+      @RequestParam("audio") MultipartFile audioFile,
+      @RequestParam(value = "language", defaultValue = "auto") String language) {
 
-    return ResponseEntity.ok(
-        Map.of(
-            "status", "success",
-            "transcript", transcript));
+    String transcript = whisperService.speechToText(audioFile, language);
+
+    return ResponseEntity.ok(Map.of(
+        "status", "success",
+        "transcript", transcript));
   }
 }

@@ -47,26 +47,60 @@
                 Ngôn ngữ trả lời
               </span>
 
-              <div class="language-option rm-sidebar-item" data-language="Vietnamese">
-                <i class="bi bi-translate"></i>
-                <span>Tiếng Việt</span>
-              </div>
+              <div class="rm-language-scroll">
 
-              <div class="language-option rm-sidebar-item" data-language="Korean">
-                <i class="bi bi-translate"></i>
-                <span>한국어</span>
-              </div>
+                <div class="language-option rm-sidebar-item" data-language="Vietnamese">
+                  <i class="bi bi-translate"></i>
+                  <span>Tiếng Việt</span>
+                </div>
 
-              <div class="language-option rm-sidebar-item" data-language="English">
-                <i class="bi bi-translate"></i>
-                <span>English</span>
-              </div>
+                <div class="language-option rm-sidebar-item" data-language="Korean">
+                  <i class="bi bi-translate"></i>
+                  <span>한국어</span>
+                </div>
 
-              <div class="language-option rm-sidebar-item" data-language="Japanese">
-                <i class="bi bi-translate"></i>
-                <span>日本語</span>
-              </div>
+                <div class="language-option rm-sidebar-item" data-language="English">
+                  <i class="bi bi-translate"></i>
+                  <span>English</span>
+                </div>
 
+                <div class="language-option rm-sidebar-item" data-language="Japanese">
+                  <i class="bi bi-translate"></i>
+                  <span>日本語</span>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="rm-sidebar-section">
+
+              <span class="rm-sidebar-heading">
+                Ngôn ngữ nói
+              </span>
+
+              <div class="rm-language-scroll">
+
+                <div class="language-option-speak rm-sidebar-item active" data-language="vi">
+                  <i class="bi bi-translate"></i>
+                  <span>Tiếng Việt</span>
+                </div>
+
+                <div class="language-option-speak rm-sidebar-item" data-language="ko">
+                  <i class="bi bi-translate"></i>
+                  <span>한국어</span>
+                </div>
+
+                <div class="language-option-speak rm-sidebar-item" data-language="en">
+                  <i class="bi bi-translate"></i>
+                  <span>English</span>
+                </div>
+
+                <div class="language-option-speak rm-sidebar-item" data-language="ja">
+                  <i class="bi bi-translate"></i>
+                  <span>日本語</span>
+                </div>
+
+              </div>
             </div>
 
 
@@ -82,7 +116,7 @@
 
               <div>
                 <strong>Người dùng</strong>
-                <span>RoboMate Account</span>
+
               </div>
             </div>
 

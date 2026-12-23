@@ -39,9 +39,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
                 
 
-                const formData = new FormData();
+         const formData = new FormData();
 
-                formData.append("audio", audioBlob, "recording.webm");
+formData.append("audio", audioBlob, "recording.webm");
+
+const speakLanguage = window.selectedSpeakLanguage || "vi";
+formData.append("language", speakLanguage);
+
+console.log("Ngôn ngữ gửi Whisper:", speakLanguage);
 
                 try {
                     micButton.disabled = true;

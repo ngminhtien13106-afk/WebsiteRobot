@@ -26,11 +26,10 @@ public class WhisperService {
     this.objectMapper = objectMapper;
   }
 
-  public String speechToText(MultipartFile audioFile) {
+  public String speechToText(MultipartFile audioFile, String language) {
 
     if (audioFile == null || audioFile.isEmpty()) {
-      throw new IllegalArgumentException(
-          "File âm thanh không được để trống");
+      throw new IllegalArgumentException("File âm thanh không được để trống");
     }
 
     try {
@@ -40,6 +39,9 @@ public class WhisperService {
       body.add("temperature", "0.0");
       body.add("response_format", "json");
 
+      // Chỉ định ngôn ngữ người dùng đang nói
+      body.add("language", language);
+
       String response = restClient.post()
           .uri("/inference")
           .contentType(MediaType.MULTIPART_FORM_DATA)
@@ -47,11 +49,11 @@ public class WhisperService {
           .retrieve()
           .body(String.class);
 
-      // Chuyển JSON thành nội dung văn bản
       JsonNode result = objectMapper.readTree(response);
 
-      String transcript = result.path("text").asText("");
+      String transcript = result.path("text").asText("").trim();
 
+      System.out.println("Whisper language: " + language);
       System.out.println("Whisper JSON: " + response);
       System.out.println("Transcript: " + transcript);
 

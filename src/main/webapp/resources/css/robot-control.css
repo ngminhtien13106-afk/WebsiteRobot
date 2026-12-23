@@ -997,3 +997,37 @@ main>.d-flex p {
 .section-border {
   border-radius: 20px 20px 0px 0px;
 }
+
+.rm-language-scroll {
+  max-height: 150px;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  background-color: #f5f5f5;
+  border-radius: 8px;
+  padding: 5px;
+}
+
+/* Màu chữ */
+.rm-language-scroll .rm-sidebar-item {
+  color: #8795A5;
+}
+
+/* Khi di chuột */
+.rm-language-scroll .rm-sidebar-item:hover {
+  background-color: #f9f6f6;
+}
+
+/* Thanh cuộn */
+.rm-language-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rm-language-scroll::-webkit-scrollbar-thumb {
+  background: #e8e4e4;
+  border-radius: 10px;
+}
+
+.rm-language-scroll::-webkit-scrollbar-track {
+  background: #ddd9d9;
+}
