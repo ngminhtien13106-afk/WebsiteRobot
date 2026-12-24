@@ -39,6 +39,16 @@ public class ModelQwenService {
     }
 
     // System Prompt định nghĩa vai trò của RoboMate
+    Map<String, String> languageNames = Map.of(
+        "Vietnamese", "Vietnamese (Tiếng Việt)",
+        "English", "English (English)",
+        "Japanese", "Japanese (日本語)",
+        "Korean", "Korean (한국어)",
+        "Chinese", "Chinese (简体中文)");
+
+    String language = languageNames.getOrDefault(
+        responseLanguage,
+        "English");
 
     String systemPrompt = """
         Bạn là RoboMate, AI Language Speaking Coach.
@@ -58,7 +68,7 @@ public class ModelQwenService {
         - Yêu cầu người dùng thực hành lại.
 
         Luôn duy trì hội thoại luyện nói.
-        """.formatted(responseLanguage);
+        """.formatted(language);
 
     // Tạo request gửi đến Ollama
     Map<String, Object> request = Map.of(

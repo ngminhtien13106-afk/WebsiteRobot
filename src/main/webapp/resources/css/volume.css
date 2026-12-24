@@ -1,0 +1,20 @@
+.btn-speak {
+  border: none;
+  background: transparent;
+  color: #075985;
+  cursor: pointer;
+  font-size: 18px;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.btn-speak:hover {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.btn-speak:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

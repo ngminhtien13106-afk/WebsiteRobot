@@ -98,6 +98,7 @@
 
 
           <script src="/js/main.js"></script>
+          <script src="/js/tts.js"></script>
 
         </body>
 
