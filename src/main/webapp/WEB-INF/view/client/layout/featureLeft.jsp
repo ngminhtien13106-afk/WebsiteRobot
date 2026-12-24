@@ -80,7 +80,13 @@
 
               <div class="rm-language-scroll">
 
-                <div class="language-option-speak rm-sidebar-item active" data-language="vi">
+
+                <div class="language-option-speak rm-sidebar-item active" data-language="auto">
+                  <i class="bi bi-translate"></i>
+                  <span>Auto</span>
+                </div>
+
+                <div class="language-option-speak rm-sidebar-item " data-language="vi">
                   <i class="bi bi-translate"></i>
                   <span>Tiếng Việt</span>
                 </div>

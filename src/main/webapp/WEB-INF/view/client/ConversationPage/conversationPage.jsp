@@ -60,9 +60,9 @@
                         <!-- Dòng dữ liệu mẫu 1: Hội thoại người dùng -->
                         <c:forEach items="${AllConversations}" var="itemConversation">
                           <tr>
-                            <td>${itemConversation.id}</td>
+                            <td style="text-align: center;">${itemConversation.id}</td>
 
-                            <td>
+                            <td style="flex-wrap: wrap; width: 550px;">
                               <c:if test="${not empty itemConversation.chatHistory}">
                                 ${itemConversation.chatHistory.get(0).question}
                               </c:if>
@@ -98,7 +98,6 @@
 
 
           <script src="/js/main.js"></script>
-          <script src="/js/tts.js"></script>
 
         </body>
 

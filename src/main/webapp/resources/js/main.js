@@ -60,7 +60,7 @@ languageOptions.on('click', function() {
 const speakLanguageOptions = $('.language-option-speak');
 
 const savedSpeakLanguage =
-    localStorage.getItem('speakLanguage') || 'vi';
+    localStorage.getItem('speakLanguage') || 'auto';
 
 window.selectedSpeakLanguage = savedSpeakLanguage;
 

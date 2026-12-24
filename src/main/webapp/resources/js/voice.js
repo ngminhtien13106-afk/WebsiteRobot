@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 formData.append("audio", audioBlob, "recording.webm");
 
-const speakLanguage = window.selectedSpeakLanguage || "vi";
+const speakLanguage = window.selectedSpeakLanguage || "auto";
 formData.append("language", speakLanguage);
 
 console.log("Ngôn ngữ gửi Whisper:", speakLanguage);
