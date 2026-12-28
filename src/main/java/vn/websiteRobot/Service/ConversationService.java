@@ -2,6 +2,8 @@ package vn.websiteRobot.Service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import vn.websiteRobot.Domain.Conversation;
@@ -16,8 +18,8 @@ public class ConversationService {
     this.conversationRepository = conversationRepository;
   }
 
-  public List<Conversation> getAllConversation() {
-    return this.conversationRepository.findAll();
+  public Page<Conversation> getAllConversation(Pageable pageable) {
+    return this.conversationRepository.findAll(pageable);
   }
 
   public Long createConversation() {
