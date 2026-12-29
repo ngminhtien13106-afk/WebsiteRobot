@@ -10,12 +10,12 @@
           <div class="rm-sidebar-header">
             <div class="rm-sidebar-brand">
               <div class="rm-sidebar-logo">
-                <i class="bi bi-robot"></i>
+                <i class="bi bi-soundwave"></i>
               </div>
 
               <div>
-                <h5>RoboMate</h5>
-                <span>Robot Assistant</span>
+                <h5>LingoPrep</h5>
+                <span>Phòng luyện phỏng vấn</span>
               </div>
             </div>
           </div>
@@ -23,28 +23,12 @@
           <!-- Main Navigation -->
           <div class="rm-sidebar-body">
 
-            <div class="rm-sidebar-section navbarCollapse">
 
-              <span class="rm-sidebar-heading">
-                ĐIỀU HƯỚNG
-              </span>
-
-              <a href="/" style="text-decoration: none;" class="rm-sidebar-item">
-                <i class="bi bi-chat-left-text"></i>
-                <span>Cuộc trò chuyện</span>
-              </a>
-
-              <a href="/page/conversation" style="text-decoration: none;" class="rm-sidebar-item">
-                <i class="bi bi-clock-history"></i>
-                <span>Lịch sử trò chuyện</span>
-              </a>
-
-            </div>
 
             <div class="rm-sidebar-section">
 
               <span class="rm-sidebar-heading">
-                Ngôn ngữ trả lời
+                Ngôn ngữ robot trả lời
               </span>
 
               <div class="rm-language-scroll">
@@ -75,57 +59,52 @@
             <div class="rm-sidebar-section">
 
               <span class="rm-sidebar-heading">
-                Ngôn ngữ nói
+                Ngôn ngữ bạn nói (Micro)
               </span>
 
               <div class="rm-language-scroll">
 
-
                 <div class="language-option-speak rm-sidebar-item active" data-language="auto">
-                  <i class="bi bi-translate"></i>
-                  <span>Auto</span>
+                  <i class="bi bi-mic"></i>
+                  <span>Tự nhận diện</span>
                 </div>
 
-                <div class="language-option-speak rm-sidebar-item " data-language="vi">
-                  <i class="bi bi-translate"></i>
+                <div class="language-option-speak rm-sidebar-item" data-language="vi">
+                  <i class="bi bi-mic"></i>
                   <span>Tiếng Việt</span>
                 </div>
 
                 <div class="language-option-speak rm-sidebar-item" data-language="ko">
-                  <i class="bi bi-translate"></i>
+                  <i class="bi bi-mic"></i>
                   <span>한국어</span>
                 </div>
 
                 <div class="language-option-speak rm-sidebar-item" data-language="en">
-                  <i class="bi bi-translate"></i>
+                  <i class="bi bi-mic"></i>
                   <span>English</span>
                 </div>
 
                 <div class="language-option-speak rm-sidebar-item" data-language="ja">
-                  <i class="bi bi-translate"></i>
+                  <i class="bi bi-mic"></i>
                   <span>日本語</span>
                 </div>
 
               </div>
             </div>
 
-
           </div>
 
           <!-- Sidebar Footer -->
           <div class="rm-sidebar-footer">
-
             <div class="rm-sidebar-user">
               <div class="rm-sidebar-user-avatar">
                 <i class="bi bi-person-fill"></i>
               </div>
-
               <div>
-                <strong>Người dùng</strong>
-
+                <strong>Ứng viên</strong>
+                <span>Phiên luyện tập cá nhân</span>
               </div>
             </div>
-
           </div>
 
         </aside>

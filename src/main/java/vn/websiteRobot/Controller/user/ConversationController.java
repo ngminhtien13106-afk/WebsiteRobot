@@ -25,7 +25,7 @@ public class ConversationController {
 
   @RequestMapping("/page/conversation")
   public String showConversationPage(Model model, @RequestParam(name = "page", defaultValue = "1") int page) {
-    Pageable pageable = PageRequest.of(page - 1, 2);
+    Pageable pageable = PageRequest.of(page - 1, 10);
     Page<Conversation> pagesize = conversationService.getAllConversation(pageable);
     List<Conversation> listConver = pagesize.getContent();
     model.addAttribute("currentPage", page);

@@ -1,0 +1,405 @@
+<%@page contentType="text/html" pageEncoding="UTF-8" %>
+  <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+    <!DOCTYPE html>
+    <html lang="vi">
+
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>LingoPrep — Luyện phỏng vấn đa ngôn ngữ bằng giọng nói</title>
+
+      <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap"
+        rel="stylesheet">
+      <link rel="stylesheet" href="/css/landing.css">
+      <link rel="stylesheet" href="/css/robot-control.css">
+      <link rel="stylesheet" href="/css/interview-studio.css">
+      <meta name="_csrf" content="${_csrf.token}" />
+      <meta name="_csrf_header" content="${_csrf.headerName}" />
+    </head>
+
+    <body class="iv-body">
+
+      <!-- TOP NAVIGATION
+      <header class="iv-header">
+        <div class="iv-container">
+          <nav class="iv-nav" aria-label="Điều hướng LingoPrep">
+            <a href="/" class="iv-brand">
+              <span class="iv-brand-mark" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="5" width="2" height="6" rx="1" fill="currentColor" />
+                  <rect x="7" y="2.5" width="2" height="11" rx="1" fill="currentColor" />
+                  <rect x="12" y="4.5" width="2" height="7" rx="1" fill="currentColor" />
+                </svg>
+              </span>
+              <span>LingoPrep</span>
+            </a>
+
+
+             <div class="iv-nav-right">
+              <button type="button" id="ivThemeToggle" class="iv-theme-btn" aria-label="Chuyển chế độ sáng tối">
+                <i class="bi bi-moon"></i>
+                <span>Nền tối dịu</span>
+              </button>
+            </div> 
+          </nav>
+        </div>
+      </header> -->
+
+      <jsp:include page="../layout/head.jsp" />
+
+      <main class="iv-main">
+        <div class="iv-container">
+
+          <!-- =========================================================
+           GIAI ĐOẠN 1: THIẾT LẬP BỐI CẢNH PHỎNG VẤN
+      ========================================================= -->
+          <section id="ivSetupView" aria-label="Thiết lập bối cảnh phỏng vấn">
+            <div class="iv-setup-header">
+              <h1>Thiết lập buổi phỏng vấn</h1>
+              <p>
+                Chọn vị trí, cấp độ, ngôn ngữ và tính cách nhà tuyển dụng. Bạn có thể dán ngắn gọn mô tả công việc (JD)
+                hoặc tóm tắt CV để câu hỏi bám sát thực tế.
+              </p>
+            </div>
+
+            <div class="iv-setup-grid">
+              <div class="iv-card">
+                <div class="iv-field-group">
+                  <label class="iv-label">Ngành nghề ứng tuyển</label>
+                  <div class="iv-choice-row iv-choice-row--2">
+                    <button type="button" class="iv-choice-btn is-selected" data-industry="IT">
+                      <span>IT / Lập trình</span>
+                      <small>Dự án, debug, thiết kế hệ thống</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-industry="MARKETING">
+                      <span>Kinh doanh / Marketing</span>
+                      <small>Chiến dịch, chuyển đổi, xử lý từ chối</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-industry="ADMIN_CS">
+                      <span>Hành chính / CSKH</span>
+                      <small>Xử lý khiếu nại, sắp xếp ưu tiên</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-industry="GENERAL">
+                      <span>Tổng hợp</span>
+                      <small>Phỏng vấn hành vi, làm việc nhóm</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="iv-field-group">
+                  <label class="iv-label">Cấp độ vị trí</label>
+                  <div class="iv-choice-row">
+                    <button type="button" class="iv-choice-btn" data-level="INTERN">Intern</button>
+                    <button type="button" class="iv-choice-btn is-selected" data-level="FRESHER">Fresher</button>
+                    <button type="button" class="iv-choice-btn" data-level="JUNIOR">Junior</button>
+                    <button type="button" class="iv-choice-btn" data-level="SENIOR">Senior</button>
+                  </div>
+                </div>
+
+                <div class="iv-field-group">
+                  <label class="iv-label">Tính cách người phỏng vấn</label>
+                  <div class="iv-choice-row iv-choice-row--3">
+                    <button type="button" class="iv-choice-btn" data-personality="FRIENDLY">
+                      <span>Thân thiện</span>
+                      <small>Khích lệ, hợp người mới</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn is-selected" data-personality="STANDARD">
+                      <span>Tiêu chuẩn</span>
+                      <small>Trung lập, chuyên nghiệp</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-personality="STRICT">
+                      <span>Khó tính / Hỏi xoáy</span>
+                      <small>Hỏi sâu số liệu, chi tiết</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="iv-field-group">
+                  <label class="iv-label">Ngôn ngữ phỏng vấn</label>
+                  <div class="iv-choice-row">
+                    <button type="button" class="iv-choice-btn is-selected" data-language="vi-VN">
+                      <span>Tiếng Việt</span>
+                      <small class="iv-mono">vi-VN</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-language="en-US">
+                      <span>English</span>
+                      <small class="iv-mono">en-US</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-language="ja-JP">
+                      <span>日本語</span>
+                      <small class="iv-mono">ja-JP</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-language="ko-KR">
+                      <span>한국어</span>
+                      <small class="iv-mono">ko-KR</small>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="iv-card">
+                <div class="iv-field-group">
+                  <label class="iv-label">Tốc độ giọng đọc của robot</label>
+                  <div class="iv-choice-row iv-choice-row--3">
+                    <button type="button" class="iv-choice-btn" data-rate="0.85">
+                      <span class="iv-mono">0.85x</span>
+                      <small>Chậm dễ nghe</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn is-selected" data-rate="1.0">
+                      <span class="iv-mono">1.0x</span>
+                      <small>Nhịp bình thường</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-rate="1.15">
+                      <span class="iv-mono">1.15x</span>
+                      <small>Nhịp nhanh</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="iv-field-group">
+                  <label class="iv-label">Nguồn giọng nói &amp; nhận diện</label>
+                  <div class="iv-choice-row iv-choice-row--2">
+                    <button type="button" class="iv-choice-btn is-selected" data-voice-engine="webspeech">
+                      <span>Web Speech API</span>
+                      <small>Chạy ngay trên trình duyệt</small>
+                    </button>
+                    <button type="button" class="iv-choice-btn" data-voice-engine="gateway">
+                      <span>FastAPI AI Gateway</span>
+                      <small>Whisper + Supertonic cục bộ</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="iv-toggle-row">
+                  <div>
+                    <span>Phụ đề song ngữ có kiểm soát</span>
+                    <small>Mặc định chỉ hiện ngôn ngữ phỏng vấn; bấm để xem dịch tiếng Việt.</small>
+                  </div>
+                  <input type="checkbox" id="ivBilingualToggle" class="iv-switch" checked>
+                </div>
+
+                <div class="iv-toggle-row">
+                  <div>
+                    <span>Tự dừng khi ngừng nói</span>
+                    <small>Áp dụng khi dùng Web Speech API trên Chrome/Edge.</small>
+                  </div>
+                  <input type="checkbox" id="ivAutoStopToggle" class="iv-switch">
+                </div>
+
+                <div class="iv-field-group">
+                  <label class="iv-label" for="ivJdInput">Dán nhanh JD hoặc tóm tắt CV (tùy chọn)</label>
+                  <textarea id="ivJdInput" class="iv-textarea"
+                    placeholder="Ví dụ: Java Spring Boot, MySQL, xây dựng REST API, từng làm đồ án đặt lịch phòng khám... Hệ thống tự rút gọn 5-6 ý chính để không tràn ngữ cảnh qwen3:1.7b."></textarea>
+                </div>
+
+                <div class="iv-setup-footer">
+                  <span class="iv-help">Gồm 4 câu hỏi khung + hỏi xoáy tự động 1 nhịp.</span>
+                  <button type="button" id="ivStartBtn" class="iv-btn-primary">
+                    <i class="bi bi-play-fill"></i>
+                    <span>Bắt đầu buổi phỏng vấn</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+           GIAI ĐOẠN 2: PHÒNG PHỎNG VẤN TRỰC TIẾP
+      ========================================================= -->
+          <section id="ivRoomView" class="iv-room-shell iv-hidden" aria-label="Phòng phỏng vấn trực tiếp">
+            <div class="iv-room-topbar">
+              <div class="iv-room-progress">
+                <span id="ivProgressPill" class="iv-progress-pill iv-mono">Câu 1 / 4</span>
+                <span id="ivFollowUpPill" class="iv-followup-pill iv-hidden">Hỏi xoáy 1 nhịp</span>
+              </div>
+
+              <div class="iv-telemetry-bar iv-mono">
+                <span id="ivTimerWrap" class="iv-metric-item" title="Thời gian trả lời câu hiện tại">
+                  <i class="bi bi-stopwatch"></i>
+                  <span id="ivTimerValue">00:00</span>
+                </span>
+                <span class="iv-metric-item" title="Tốc độ nói ước tính">
+                  <span id="ivLiveWpm">0 WPM</span>
+                </span>
+                <span class="iv-metric-item" title="Số từ đệm phát hiện trong câu hiện tại">
+                  <span id="ivLiveFillers">0 từ đệm</span>
+                </span>
+                <button type="button" id="ivFinishNowBtn" class="iv-btn-outline">
+                  Kết thúc &amp; chấm điểm
+                </button>
+              </div>
+            </div>
+
+            <div class="iv-room-grid">
+              <!-- Cột chính: Robot 4 trạng thái + Câu hỏi + Phụ đề + Micro -->
+              <div class="iv-stage-card">
+                <div class="iv-robot-row">
+                  <div id="ivRobotBox" class="iv-robot-box" data-state="ready" aria-hidden="true">
+                    <svg class="iv-robot-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle class="iv-svg-ring-1" cx="48" cy="48" r="44" stroke="currentColor" stroke-opacity="0.22"
+                        stroke-width="1.25" />
+                      <circle class="iv-svg-ring-2" cx="48" cy="48" r="36" stroke="#0F766E" stroke-opacity="0.4"
+                        stroke-width="1.5" />
+                      <rect x="20" y="25" width="56" height="46" rx="13" fill="var(--iv-surface-soft)"
+                        stroke="var(--iv-ink)" stroke-width="1.5" />
+                      <line x1="48" y1="16" x2="48" y2="25" stroke="var(--iv-ink)" stroke-width="1.5"
+                        stroke-linecap="round" />
+                      <circle cx="48" cy="14" r="2.5" fill="#0F766E" />
+                      <rect x="28" y="35" width="40" height="20" rx="6" fill="var(--iv-accent-soft)"
+                        stroke="var(--iv-accent-border)" stroke-width="1" />
+                      <rect class="iv-svg-bar" x="35" y="42" width="3" height="6" rx="1.5" fill="#0F766E" />
+                      <rect class="iv-svg-bar" x="41" y="39" width="3" height="12" rx="1.5" fill="#0F766E" />
+                      <rect class="iv-svg-bar" x="47" y="40" width="3" height="10" rx="1.5" fill="#0F766E" />
+                      <rect class="iv-svg-bar" x="53" y="38" width="3" height="14" rx="1.5" fill="#0F766E" />
+                      <rect class="iv-svg-bar" x="59" y="42" width="3" height="6" rx="1.5" fill="#0F766E" />
+                      <line x1="39" y1="62" x2="57" y2="62" stroke="var(--iv-border-strong)" stroke-width="2"
+                        stroke-linecap="round" />
+                    </svg>
+                  </div>
+
+                  <div class="iv-state-meta">
+                    <div id="ivStateLabel" class="iv-state-label" data-state="ready">
+                      <span class="iv-state-dot" aria-hidden="true"></span>
+                      <span id="ivStateText">Sẵn sàng</span>
+                    </div>
+                    <p id="ivQuestionText" class="iv-question-text">
+                      Câu hỏi phỏng vấn sẽ xuất hiện tại đây.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Phụ đề lớp 2 (chỉ mở khi người dùng bấm) -->
+                <div id="ivSubtitleBox" class="iv-subtitle-box iv-hidden"></div>
+
+                <!-- Phao cứu sinh (ẩn mặc định) -->
+                <div id="ivHintBox" class="iv-hint-box iv-hidden">
+                  <strong>Gợi ý ý chính:</strong>
+                  <ul id="ivHintList"></ul>
+                </div>
+
+                <!-- Cảnh báo quá 2 phút 30 giây -->
+                <div id="ivOvertimeAlert" class="iv-overtime-alert iv-hidden">
+                  Bạn đã trả lời vượt quá 02:30. Hãy chốt ngắn phần kết quả để giữ nhịp phỏng vấn gọn gàng.
+                </div>
+
+                <!-- Khu điều khiển giọng nói + văn bản -->
+                <div class="iv-controls-panel">
+                  <div class="iv-mic-row">
+                    <button type="button" id="ivMicMainBtn" class="iv-mic-main-btn">
+                      <i class="bi bi-mic-fill"></i>
+                      <span id="ivMicBtnLabel">Bấm để nói</span>
+                    </button>
+                  </div>
+
+                  <div class="iv-quick-actions">
+                    <button type="button" id="ivRepeatBtn" class="iv-btn-outline">
+                      <i class="bi bi-volume-up"></i> Nhắc lại câu hỏi
+                    </button>
+                    <button type="button" id="ivToggleSubtitleBtn" class="iv-btn-outline iv-hidden">
+                      Hiện bản dịch tiếng Việt
+                    </button>
+                    <button type="button" id="ivToggleHintBtn" class="iv-btn-outline">
+                      <i class="bi bi-lightbulb"></i> Gợi ý ý chính
+                    </button>
+                    <button type="button" id="ivToggleTextModeBtn" class="iv-btn-outline">
+                      <i class="bi bi-keyboard"></i> Gõ văn bản
+                    </button>
+                  </div>
+
+                  <div class="iv-answer-composer">
+                    <textarea id="ivAnswerInput" class="iv-answer-input"
+                      placeholder="Lời bạn nói sẽ hiện trực tiếp ở đây, hoặc bạn có thể gõ khi đang ở nơi ồn ào..."></textarea>
+                    <div class="iv-answer-footer">
+                      <span class="iv-help">Mẹo: Trả lời theo mạch STAR (Bối cảnh · Nhiệm vụ · Hành động · Kết
+                        quả).</span>
+                      <button type="button" id="ivSubmitAnswerBtn" class="iv-btn-primary">
+                        <i class="bi bi-send-fill"></i> Gửi câu trả lời
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cột phụ: Nhật ký hỏi đáp trong phiên -->
+              <aside class="iv-log-card" aria-label="Nhật ký hỏi đáp phiên hiện tại">
+                <div class="iv-log-head">
+                  <span>Diễn biến buổi phỏng vấn</span>
+                </div>
+                <div id="ivLogBody" class="iv-log-body"></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- =========================================================
+           GIAI ĐOẠN 3: BÁO CÁO ĐÁNH GIÁ STAR & LUYỆN LẠI TỪNG CÂU
+      ========================================================= -->
+          <section id="ivReportView" class="iv-hidden" aria-label="Báo cáo chấm điểm STAR">
+            <div class="iv-report-head">
+              <div>
+                <h1>Báo cáo đánh giá sau phiên</h1>
+                <div id="ivReportMeta" class="iv-help iv-mono"></div>
+              </div>
+              <div class="iv-report-actions">
+                <button type="button" id="ivExportMdBtn" class="iv-btn-outline">
+                  <i class="bi bi-filetype-md"></i> Tải .md
+                </button>
+                <button type="button" id="ivExportTxtBtn" class="iv-btn-outline">
+                  <i class="bi bi-filetype-txt"></i> Tải .txt
+                </button>
+                <a href="/page/conversation" class="iv-btn-outline">
+                  <i class="bi bi-clock-history"></i> Lịch sử tiến bộ
+                </a>
+                <button type="button" id="ivNewSessionBtn" class="iv-btn-primary">
+                  <i class="bi bi-plus-lg"></i> Phiên mới
+                </button>
+              </div>
+            </div>
+
+            <div class="iv-summary-grid">
+              <div class="iv-card iv-score-hero">
+                <span class="iv-label">Điểm tổng kết</span>
+                <div id="ivReportOverall" class="iv-score-big iv-mono">--/100</div>
+                <span id="ivReportModeBadge" class="iv-help"></span>
+              </div>
+
+              <div class="iv-card">
+                <span class="iv-label">Khung STAR &amp; Độ trôi chảy</span>
+                <div id="ivStarBars" class="iv-star-bars"></div>
+              </div>
+
+              <div class="iv-card">
+                <span class="iv-label">Nhịp nói &amp; Từ đệm lặp</span>
+                <div id="ivReportMetricsSummary" class="iv-mono iv-help"></div>
+                <div id="ivReportFillerChips" class="iv-filler-list"></div>
+                <p id="ivReportStyleNote" class="iv-help"></p>
+              </div>
+            </div>
+
+            <div class="iv-feedback-grid">
+              <div class="iv-card">
+                <span class="iv-label">Điểm làm tốt</span>
+                <ul id="ivReportStrengths"></ul>
+              </div>
+              <div class="iv-card">
+                <span class="iv-label">Điểm cần sửa ngay</span>
+                <ul id="ivReportImprovements"></ul>
+              </div>
+            </div>
+
+            <div id="ivReportReviews" class="iv-review-list"></div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- Giữ nguyên thứ tự thư viện và script gốc -->
+      <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+      <script src="/js/interview-studio.js"></script>
+      <script src="/js/main.js"></script>
+    </body>
+
+    </html>

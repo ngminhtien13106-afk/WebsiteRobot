@@ -2,64 +2,31 @@
   <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
     <%@taglib uri="http://www.springframework.org/tags/form" prefix="form" %>
       <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
-        <!DOCTYPE html>
-        <html lang="vi">
+        <div class="lp-container mt-5">
+          <div class="lp-hero-grid">
 
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Điều khiển Robot &amp; Trò chuyện — RoboMate-01</title>
+            <div>
+              <h1 class="lp-hero-title">
+                Luyện trả lời phỏng vấn trực tiếp bằng 4 ngôn ngữ
+              </h1>
+              <p class="lp-hero-lead">
+                Nói trực tiếp với robot phỏng vấn bằng Tiếng Việt, English, 日本語 hoặc 한국어.
+                Nghe câu hỏi, ghi âm câu trả lời và nhận góp ý diễn đạt ngay tại chỗ.
+              </p>
 
-          <!-- Bootstrap 5.3 CSS (Bắt buộc theo yêu cầu chỉ sử dụng Bootstrap) -->
-          <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-          <!-- Bootstrap Icons để hiển thị biểu tượng điều hướng, robot và trò chuyện -->
-          <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-            rel="stylesheet">
-          <!-- Google Fonts theo Design System RoboMate-01 -->
-          <link
-            href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
-            rel="stylesheet">
+              <div class="lp-hero-actions">
+                <a href="/interview" class="lp-btn-primary">
+                  Thử một câu hỏi ngay
+                </a>
 
-          <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+              </div>
 
-          <!-- CSS tùy chỉnh RoboMate-01 -->
-          <link rel="stylesheet" href="/css/robot-control.css">
-          <link rel="stylesheet" href="/css/microphone.css">
-          <link rel="stylesheet" href="/css/volume.css">
-          <meta name="_csrf" content="${_csrf.token}" />
-          <meta name="_csrf_header" content="${_csrf.headerName}" />
-
-
-        </head>
-
-        <body>
-
-
-
-
-          <main class="container-xl  ">
-
-
-            <div class="row g-4 align-items-stretch">
-              <jsp:include page="../layout/featureLeft.jsp" />
-
-              <!-- Right -->
-              <jsp:include page="../layout/featureRight.jsp" />
-
-              <input type="hidden" id="currentConversationId" value="${conversationId}">
-
+              <div class="lp-hero-note">
+                <span><i class="bi bi-mic"></i> Nhập trực tiếp bằng giọng nói hoặc bàn phím</span>
+                <span><i class="bi bi-volume-up"></i> Tự đọc phản hồi từng câu, nghe lại bất cứ lúc nào</span>
+              </div>
             </div>
-          </main>
-
-          <!-- JavaScript Libraries -->
-          <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-
-          <script src="/js/voice.js"></script>
-
-          <script src="/js/chatRobot-control.js"></script>
-          <script src="/js/main.js"></script>
 
 
-        </body>
-
-        </html>
+          </div>
+        </div>

@@ -8,130 +8,147 @@
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Điều khiển Robot &amp; Trò chuyện — RoboMate-01</title>
+          <title>Lịch sử &amp; Tiến bộ phỏng vấn — LingoPrep</title>
 
-          <!-- Bootstrap 5.3 CSS (Bắt buộc theo yêu cầu chỉ sử dụng Bootstrap) -->
           <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-          <!-- Bootstrap Icons để hiển thị biểu tượng điều hướng, robot và trò chuyện -->
           <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
             rel="stylesheet">
-          <!-- Google Fonts theo Design System RoboMate-01 -->
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
           <link
-            href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
+            href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap"
             rel="stylesheet">
 
-          <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
-          <!-- CSS tùy chỉnh RoboMate-01 -->
+          <link rel="stylesheet" href="/css/landing.css">
           <link rel="stylesheet" href="/css/robot-control.css">
           <link rel="stylesheet" href="/css/microphone.css">
+
           <meta name="_csrf" content="${_csrf.token}" />
           <meta name="_csrf_header" content="${_csrf.headerName}" />
-
         </head>
 
-        <body>
+        <body class="lp-page">
+
+          <!-- head -->
+          <jsp:include page="../layout/head.jsp" />
+
+          <div class="lp-stage">
+            <section class="lp-panel lp-panel--workspace is-active" aria-label="Lịch sử luyện phỏng vấn">
+              <div class="lp-container">
+                <main class="lp-workspace-fill p-0">
+                  <div class="row g-3 align-items-stretch lp-workspace-row">
 
 
+                    <div class="col-12 col-lg m-0 rm-history-col">
+                      <!-- Tiến bộ các phiên chấm điểm STAR (localStorage) -->
+                      <section class="rm-card rm-star-history-card">
+                        <div class="rm-card-header-bar">
+                          <h2 class="h6 fw-semibold mb-0">Tiến bộ các phiên phỏng vấn STAR</h2>
+                          <span id="ivHistorySummary" class="font-mono-tabular small text-secondary"></span>
+                        </div>
+                        <div id="ivHistoryList" class="rm-star-history-grid"></div>
+                      </section>
 
+                      <!-- Bảng lịch sử hội thoại MySQL gốc (giữ nguyên thuộc tính) -->
+                      <section class="rm-card overflow-hidden section-border rm-history-table-card">
+                        <div class="rm-card-header-bar">
+                          <h2 class="h6 fw-semibold mb-0">Lịch sử hội thoại đã lưu</h2>
+                          <span class="font-mono-tabular small text-secondary">
+                            Trang ${currentPage} / ${totalPage > 0 ? totalPage : 1}
+                          </span>
+                        </div>
 
-          <main class="container-xl  ">
+                        <div class="table-responsive rm-table-scroll">
+                          <table id="tblHistoryLogs" class="table table-hover align-middle mb-0 rm-history-table">
+                            <thead>
+                              <tr>
+                                <th scope="col" class="ps-4">Mã phiên</th>
+                                <th scope="col">Nội dung mở đầu</th>
+                                <th scope="col">Thao tác</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <c:forEach items="${AllConversations}" var="itemConversation">
+                                <tr>
+                                  <td class="ps-4 font-mono-tabular">${itemConversation.id}</td>
+                                  <td>
+                                    <c:if test="${not empty itemConversation.chatHistory}">
+                                      ${itemConversation.chatHistory.get(0).question}
+                                    </c:if>
+                                    <c:if test="${empty itemConversation.chatHistory}">
+                                      Chưa có câu hỏi nào trong phiên này
+                                    </c:if>
+                                  </td>
+                                  <td>
+                                    <a href="/page/conversation/view/${itemConversation.id}" class="rm-btn-view">
+                                      Mở lại
+                                    </a>
+                                    <a href="/page/conversation/delete/${itemConversation.id}" class="rm-btn-delete">
+                                      Xóa
+                                    </a>
+                                  </td>
+                                </tr>
+                              </c:forEach>
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
 
-
-            <div class="row g-4 align-items-stretch">
-              <jsp:include page="../layout/featureLeft.jsp" />
-              <div class="col-12 col-lg-9 m-0 ">
-                <section class="rm-card overflow-hidden section-border">
-                  <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom bg-white ">
-                    <h2 class="h6 fw-semibold mb-0">Lịch sử cuộc trò chuyện</h2>
-                    <span class="font-mono-tabular small text-secondary">Hiển thị 6 / 48 bản ghi</span>
-                  </div>
-
-                  <div class="table-responsive">
-                    <table id="tblHistoryLogs" class="table table-hover align-middle mb-0">
-                      <thead>
-                        <tr>
-                          <th scope="col" class="ps-4">ID Conversation</th>
-                          <th scope="col">Content of the conversation</th>
-                          <th scope="col">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <!-- Dòng dữ liệu mẫu 1: Hội thoại người dùng -->
-
-                        <c:forEach items="${AllConversations}" var="itemConversation">
-                          <tr>
-                            <td style="text-align: center;">${itemConversation.id}</td>
-
-                            <td style="flex-wrap: wrap; width: 550px;">
-                              <c:if test="${not empty itemConversation.chatHistory}">
-                                ${itemConversation.chatHistory.get(0).question}
-                              </c:if>
-
-                              <c:if test="${empty itemConversation.chatHistory}">
-                                Bạn chưa trò chuyện
-                              </c:if>
-                            </td>
-                            <td>
-                              <a href="/page/conversation/view/${itemConversation.id}" class="btn btn-success">
-                                View
+                      <div class="rm-sidebar-pagination">
+                        <nav aria-label="Phân trang lịch sử hội thoại">
+                          <ul class="pagination justify-content-center">
+                            <li class="page-item">
+                              <a class="${1 eq currentPage ? 'page-link disabled' : 'page-link'}"
+                                href="/page/conversation?page=${currentPage - 1}" aria-label="Trang trước">
+                                <span aria-hidden="true">&laquo;</span>
                               </a>
-                              <a href="/page/conversation/delete/${itemConversation.id}" class="btn btn-danger">
-                                Delete
+                            </li>
+                            <c:if test="${totalPage > 0}">
+                              <c:forEach begin="0" end="${totalPage - 1}" varStatus="loop">
+                                <li class="page-item">
+                                  <a class="${(loop.index + 1) eq currentPage ? 'page-link active' : 'page-link'}"
+                                    href="/page/conversation?page=${loop.index + 1}">${loop.index + 1}</a>
+                                </li>
+                              </c:forEach>
+                            </c:if>
+                            <li class="page-item">
+                              <a class="${currentPage >= totalPage ? 'page-link disabled' : 'page-link'}"
+                                href="/page/conversation?page=${currentPage + 1}" aria-label="Trang sau">
+                                <span aria-hidden="true">&raquo;</span>
                               </a>
-                            </td>
-                          </tr>
-                        </c:forEach>
-
-
-
-
-                      </tbody>
-                    </table>
+                            </li>
+                          </ul>
+                        </nav>
+                      </div>
+                    </div>
                   </div>
+                </main>
+              </div>
+            </section>
+          </div>
 
+          <footer class="lp-footer">
+            <div class="lp-container">
+              <div class="lp-footer-inner">
+                <div class="lp-footer-brand">
+                  <strong>LingoPrep</strong>
+                  <span>Luyện phỏng vấn đa ngôn ngữ · vi-VN, en-US, ja-JP, ko-KR</span>
+                </div>
 
-                </section>
-
-                <div class="rm-sidebar-pagination">
-                  <nav aria-label="Page navigation example ">
-                    <ul class="pagination justify-content-center">
-                      <li class="page-item">
-                        <a class="${1 eq  currentPage ? 'page-link disabled' : 'page-link'}"
-                          href="/page/conversation?page=${currentPage - 1}" aria-label="Previous">
-                          <span aria-hidden="true">&laquo;</span>
-                          <span class="sr-only">Previous</span>
-                        </a>
-                      </li>
-                      <c:forEach begin="0" end="${totalPage - 1}" varStatus="loop">
-                        <!-- <li><a onclick="getCategoryIndex(${loop.index})" href="#">${categoryName}</a></li> -->
-
-                        <li class="page-item"><a
-                            class="${(loop.index + 1) eq currentPage ? 'page-link active' : 'page-link'}"
-                            href="/page/conversation?page=${loop.index + 1}">${loop.index + 1}</a>
-                        </li>
-                      </c:forEach>
-
-                      <li class="page-item">
-                        <a class="${totalPage eq  currentPage ? 'page-link disabled' : 'page-link'}"
-                          href="/page/conversation?page=${currentPage + 1}" aria-label="Next">
-                          <span aria-hidden="true">&raquo;</span>
-                          <span class="sr-only">Next</span>
-                        </a>
-                      </li>
-                    </ul>
-                  </nav>
+                <div class="lp-footer-links">
+                  <a href="/?view=home">Trang chủ</a>
+                  <a href="/interview">Phòng phỏng vấn</a>
+                  <a href="/?view=scoring">Cách chấm điểm</a>
+                  <a href="/page/conversation">Lịch sử</a>
                 </div>
               </div>
             </div>
-
-          </main>
-
+          </footer>
 
           <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-
-
           <script src="/js/main.js"></script>
+
+          <script src="/js/history-progress.js"></script>
 
         </body>
 

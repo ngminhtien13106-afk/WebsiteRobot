@@ -1,19 +1,6 @@
-const navElement = $('.navbarCollapse'); 
-    const currentUrl = window.location.pathname; 
-
-    navElement.find('a.rm-sidebar-item').each(function() { 
-        const link = $(this); 
-        const href = link.attr('href'); 
-
-        if(href === currentUrl){ 
-            link.addClass('active'); 
-        }
-        else{ 
-            link.removeClass('active');
-        }
-    }); 
 
 // Ngôn ngữ robot trả lời
+
 
 const languageOptions = $('.language-option');
 
@@ -87,3 +74,21 @@ speakLanguageOptions.on('click', function () {
 
     console.log('Selected speak language:', selectedLanguage);
 });
+
+// active menu
+
+const menuOptions = $('.lp-nav-links');
+
+    const currentUrlMenu = window.location.pathname; 
+
+    menuOptions.find('a.lp-nav-item').each(function() { 
+        const link = $(this); 
+        const href = link.attr('href'); 
+
+        if(href === currentUrlMenu){ 
+            link.addClass('is-active'); 
+        }
+        else{ 
+            link.removeClass('is-active');
+        }
+    });

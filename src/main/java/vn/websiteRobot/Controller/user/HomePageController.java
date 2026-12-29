@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import vn.websiteRobot.Domain.ChatHistory;
 import vn.websiteRobot.Domain.DTO.ChatHistoryResponse;
 import vn.websiteRobot.Service.ChatHistoryService;
 import vn.websiteRobot.Service.ConversationService;
@@ -38,8 +39,15 @@ public class HomePageController {
 
   // Hiển thị trang chủ
   @GetMapping("/")
-  public String showHomePage() {
-    return "client/homePage/homePage";
+  public String showPage() {
+    return "client/homePage/page";
+  }
+
+
+
+  @GetMapping("/chat")
+  public String showChat() {
+    return "client/chat/chat";
   }
 
   @GetMapping("/api/robot/chat/history")
@@ -64,7 +72,8 @@ public class HomePageController {
       @RequestParam("conversationId") Long conversationId,
       @RequestParam("responseLanguage") String responseLanguage) {
 
-    String answer = modelQwenService.chat(message, responseLanguage);
+    List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
+    String answer = modelQwenService.chat(message, responseLanguage, history);
 
     chatHistoryService.saveChatHistory(conversationId, message, answer);
 
@@ -77,7 +86,8 @@ public class HomePageController {
   /**
    * Endpoint SSE streaming:
    * - event "token": đẩy từng token text ngay khi Qwen3 sinh ra
-   * - event "sentence": đẩy từng câu hoàn chỉnh ngay khi đủ dấu câu để Frontend gọi TTS sớm
+   * - event "sentence": đẩy từng câu hoàn chỉnh ngay khi đủ dấu câu để Frontend
+   * gọi TTS sớm
    * - event "done": hoàn tất và đã lưu lịch sử hội thoại
    */
   @PostMapping(value = "/api/robot/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -101,7 +111,8 @@ public class HomePageController {
       AtomicInteger sentenceIndex = new AtomicInteger(0);
 
       try {
-        String fullAnswer = modelQwenService.streamChat(message, responseLanguage, token -> {
+        List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
+        String fullAnswer = modelQwenService.streamChat(message, responseLanguage, history, token -> {
           if (disconnected.get()) {
             return;
           }

@@ -1,17 +1,21 @@
 .btn-speak {
-  border: none;
-  background: transparent;
-  color: #075985;
+  border: 1px solid #E4E4DF;
+  background: #FAFAF7;
+  color: #0F766E;
   cursor: pointer;
-  font-size: 18px;
-  margin-left: 8px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  font-size: 15px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-speak:hover {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #EDF7F5;
+  border-color: #BFE3DD;
+  color: #115E59;
 }
 
 .btn-speak:disabled {
