@@ -20,6 +20,7 @@
             rel="stylesheet">
           <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
+          <link rel="stylesheet" href="/css/interview-studio.css">
           <link rel="stylesheet" href="/css/landing.css">
           <link rel="stylesheet" href="/css/robot-control.css">
           <link rel="stylesheet" href="/css/microphone.css">
@@ -56,6 +57,7 @@
 
           <!-- Giữ nguyên thứ tự thư viện và script gốc -->
           <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+          <script src="/js/interview-studio.js"></script>
           <script src="/js/voice.js"></script>
           <script src="/js/chatRobot-control.js"></script>
           <script src="/js/main.js"></script>

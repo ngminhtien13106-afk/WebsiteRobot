@@ -334,6 +334,10 @@ body.iv-body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.iv-choice-row--stack {
+  grid-template-columns: 1fr;
+}
+
 .iv-choice-btn {
   padding: 10px 10px;
   border-radius: 8px;

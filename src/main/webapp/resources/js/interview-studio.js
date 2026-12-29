@@ -1,4 +1,311 @@
+// =========================================================
+// SHARED VOICE ENGINE (Tái sử dụng chung giữa /interview và /chat)
+// =========================================================
+(function (global) {
+  "use strict";
+
+  const SpeechRecognitionCtor =
+    global.SpeechRecognition || global.webkitSpeechRecognition || null;
+
+  const LANG_TO_BCP47 = {
+    vi: "vi-VN",
+    "vi-vn": "vi-VN",
+    vietnamese: "vi-VN",
+    en: "en-US",
+    "en-us": "en-US",
+    english: "en-US",
+    ja: "ja-JP",
+    "ja-jp": "ja-JP",
+    japanese: "ja-JP",
+    ko: "ko-KR",
+    "ko-kr": "ko-KR",
+    korean: "ko-KR",
+    zh: "zh-CN",
+    "zh-cn": "zh-CN",
+    chinese: "zh-CN",
+    na: "zh-CN"
+  };
+
+  function isRecognitionSupported() {
+    return Boolean(SpeechRecognitionCtor);
+  }
+
+  function isSynthesisSupported() {
+    return Boolean(
+      "speechSynthesis" in global && typeof global.SpeechSynthesisUtterance !== "undefined"
+    );
+  }
+
+  function toBcp47(lang, fallbackLang) {
+    const raw = (lang || "").trim();
+    const key = raw.toLowerCase();
+    if (key && key !== "auto" && LANG_TO_BCP47[key]) {
+      return LANG_TO_BCP47[key];
+    }
+    if (raw && key !== "auto" && /^[a-z]{2,3}-[A-Z]{2}$/.test(raw)) {
+      return raw;
+    }
+
+    const fbRaw = (fallbackLang || "").trim();
+    const fbKey = fbRaw.toLowerCase();
+    if (fbKey && fbKey !== "auto" && LANG_TO_BCP47[fbKey]) {
+      return LANG_TO_BCP47[fbKey];
+    }
+    if (fbRaw && fbKey !== "auto" && /^[a-z]{2,3}-[A-Z]{2}$/.test(fbRaw)) {
+      return fbRaw;
+    }
+
+    const navLang = (global.navigator && global.navigator.language) || "";
+    const navPrefix = navLang.slice(0, 2).toLowerCase();
+    if (LANG_TO_BCP47[navPrefix]) {
+      return LANG_TO_BCP47[navPrefix];
+    }
+
+    return "vi-VN";
+  }
+
+  function getRecognitionErrorMessage(errorCode) {
+    switch (errorCode) {
+      case "not-allowed":
+      case "service-not-allowed":
+        return "Bạn đã từ chối quyền truy cập microphone";
+      case "audio-capture":
+        return "Không tìm thấy thiết bị microphone";
+      case "no-speech":
+        return "Không nghe thấy giọng nói, hãy thử lại";
+      case "network":
+        return "Web Speech API cần kết nối mạng (hoặc chuyển sang FastAPI AI Gateway)";
+      case "aborted":
+        return "";
+      default:
+        return "Không thể nhận diện giọng nói qua Web Speech API";
+    }
+  }
+
+  function startRecognition(options) {
+    if (!SpeechRecognitionCtor) {
+      throw new Error("Trình duyệt không hỗ trợ Web Speech API");
+    }
+
+    const opts = options || {};
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = toBcp47(opts.lang, opts.fallbackLang);
+    recognition.interimResults = opts.interimResults !== false;
+    recognition.continuous = opts.continuous !== false;
+
+    const trimmedBase = (opts.baseText || "").trim();
+    let finalTranscript = trimmedBase ? `${trimmedBase} ` : "";
+    let stoppedManually = false;
+
+    recognition.onstart = function () {
+      if (typeof opts.onStart === "function") {
+        opts.onStart({ lang: recognition.lang });
+      }
+    };
+
+    recognition.onresult = function (event) {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += piece.trim() + " ";
+        } else {
+          interim += piece;
+        }
+      }
+      const combined = (finalTranscript + interim).trim();
+      if (typeof opts.onTranscript === "function") {
+        opts.onTranscript(combined, {
+          finalText: finalTranscript.trim(),
+          interimText: interim.trim()
+        });
+      }
+    };
+
+    recognition.onerror = function (event) {
+      const code = event && event.error ? event.error : "unknown";
+      if (typeof opts.onError === "function") {
+        opts.onError(code, getRecognitionErrorMessage(code), event);
+      }
+    };
+
+    recognition.onend = function () {
+      if (typeof opts.onEnd === "function") {
+        opts.onEnd({
+          stoppedManually,
+          transcript: finalTranscript.trim()
+        });
+      }
+    };
+
+    recognition.start();
+
+    return {
+      lang: recognition.lang,
+      stop: function () {
+        stoppedManually = true;
+        try {
+          recognition.stop();
+        } catch (_) {
+          // Bỏ qua nếu recognition đã dừng
+        }
+      },
+      abort: function () {
+        stoppedManually = true;
+        try {
+          recognition.abort();
+        } catch (_) {
+          // Bỏ qua nếu recognition đã dừng
+        }
+      }
+    };
+  }
+
+  function stopSpeaking() {
+    if (isSynthesisSupported()) {
+      try {
+        global.speechSynthesis.cancel();
+      } catch (_) {
+        // Bỏ qua lỗi khi hủy phát âm thanh
+      }
+    }
+  }
+
+  function speak(options) {
+    const opts = options || {};
+    const text = (opts.text || "").trim();
+
+    if (!text || !isSynthesisSupported()) {
+      if (typeof opts.onEnd === "function") opts.onEnd();
+      return Promise.resolve(false);
+    }
+
+    return new Promise(function (resolve) {
+      const bcp47 = toBcp47(opts.lang, opts.fallbackLang);
+      const utter = new global.SpeechSynthesisUtterance(text);
+      utter.lang = bcp47;
+      utter.rate = typeof opts.rate === "number" ? opts.rate : 1.0;
+
+      try {
+        const voices = global.speechSynthesis.getVoices() || [];
+        const prefix = bcp47.slice(0, 2).toLowerCase();
+        const exact = voices.find(v => v.lang && v.lang.toLowerCase() === bcp47.toLowerCase());
+        const matched = exact || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+        if (matched) {
+          utter.voice = matched;
+        }
+      } catch (_) {
+        // Dùng giọng mặc định hệ thống nếu getVoices lỗi
+      }
+
+      let settled = false;
+      const done = function (ok) {
+        if (settled) return;
+        settled = true;
+        if (ok && typeof opts.onEnd === "function") opts.onEnd();
+        if (!ok && typeof opts.onError === "function") opts.onError();
+        resolve(ok);
+      };
+
+      utter.onstart = function () {
+        if (typeof opts.onStart === "function") opts.onStart();
+      };
+      utter.onend = function () {
+        done(true);
+      };
+      utter.onerror = function () {
+        done(false);
+      };
+
+      if (opts.cancelPrevious) {
+        stopSpeaking();
+      }
+
+      global.speechSynthesis.speak(utter);
+    });
+  }
+
+  function normalizeEngine(raw) {
+    return raw === "gateway" ? "gateway" : "webspeech";
+  }
+
+  function bindVoiceEngineSelector(options) {
+    const opts = options || {};
+    const selector = opts.selector || "[data-voice-engine]";
+    const storageKey = opts.storageKey || null;
+    const buttons = Array.from(global.document.querySelectorAll(selector));
+
+    let currentEngine = normalizeEngine(
+      (storageKey && global.localStorage && global.localStorage.getItem(storageKey)) ||
+      opts.defaultEngine ||
+      "webspeech"
+    );
+
+    function syncUI(engine) {
+      buttons.forEach(function (btn) {
+        const isSelected = btn.getAttribute("data-voice-engine") === engine;
+        btn.classList.toggle("is-selected", isSelected);
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+      });
+    }
+
+    syncUI(currentEngine);
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const nextEngine = normalizeEngine(btn.getAttribute("data-voice-engine"));
+        if (nextEngine === currentEngine) return;
+        currentEngine = nextEngine;
+        if (storageKey && global.localStorage) {
+          global.localStorage.setItem(storageKey, currentEngine);
+        }
+        syncUI(currentEngine);
+        if (typeof opts.onChange === "function") {
+          opts.onChange(currentEngine);
+        }
+      });
+    });
+
+    return {
+      getEngine: function () {
+        const selectedBtn = buttons.find(b => b.classList.contains("is-selected"));
+        if (selectedBtn) {
+          return normalizeEngine(selectedBtn.getAttribute("data-voice-engine"));
+        }
+        return currentEngine;
+      },
+      setEngine: function (engine) {
+        currentEngine = normalizeEngine(engine);
+        if (storageKey && global.localStorage) {
+          global.localStorage.setItem(storageKey, currentEngine);
+        }
+        syncUI(currentEngine);
+      }
+    };
+  }
+
+  global.InterviewVoiceEngine = {
+    isRecognitionSupported,
+    isSynthesisSupported,
+    toBcp47,
+    getRecognitionErrorMessage,
+    startRecognition,
+    speak,
+    stopSpeaking,
+    bindVoiceEngineSelector
+  };
+})(window);
+
 document.addEventListener("DOMContentLoaded", function () {
+  const setupView = document.getElementById("ivSetupView");
+  const roomView = document.getElementById("ivRoomView");
+  const reportView = document.getElementById("ivReportView");
+
+  // Chỉ khởi chạy giao diện phòng phỏng vấn khi ở trang /interview
+  if (!setupView || !roomView || !reportView) {
+    return;
+  }
+
   const HISTORY_STORAGE_KEY = "lingoprep_interview_history_v1";
   const THEME_STORAGE_KEY = "lingoprep_studio_theme";
 
@@ -41,9 +348,6 @@ document.addEventListener("DOMContentLoaded", function () {
   // =========================
   // DOM ELEMENTS
   // =========================
-  const setupView = document.getElementById("ivSetupView");
-  const roomView = document.getElementById("ivRoomView");
-  const reportView = document.getElementById("ivReportView");
 
   const themeToggleBtn = document.getElementById("ivThemeToggle");
   const jdTextarea = document.getElementById("ivJdInput");
@@ -262,9 +566,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // TTS (Web Speech API + FastAPI Supertonic fallback/option)
   // =========================
   function stopSpeaking() {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    window.InterviewVoiceEngine.stopSpeaking();
     if (currentAudio) {
       currentAudio.pause();
       currentAudio = null;
@@ -309,16 +611,14 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    if ("speechSynthesis" in window) {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = config.language;
-      utter.rate = config.speechRate;
-      const voices = window.speechSynthesis.getVoices();
-      const matched = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(config.language.slice(0, 2).toLowerCase()));
-      if (matched) utter.voice = matched;
-      utter.onend = () => setRobotState("ready");
-      utter.onerror = () => setRobotState("ready");
-      window.speechSynthesis.speak(utter);
+    if (window.InterviewVoiceEngine.isSynthesisSupported()) {
+      window.InterviewVoiceEngine.speak({
+        text: text,
+        lang: config.language,
+        rate: config.speechRate,
+        onEnd: () => setRobotState("ready"),
+        onError: () => setRobotState("ready")
+      });
     } else {
       setRobotState("ready");
     }
@@ -347,43 +647,27 @@ document.addEventListener("DOMContentLoaded", function () {
       startAnswerTimer();
     }
 
-    if (config.voiceEngine === "webspeech" && SpeechRecognitionCtor) {
-      recognition = new SpeechRecognitionCtor();
-      recognition.lang = config.language;
-      recognition.interimResults = true;
-      recognition.continuous = !(autoStopToggle && autoStopToggle.checked);
-
-      const baseText = answerInput.value.trim();
-      let finalTranscript = baseText ? baseText + " " : "";
-
-      recognition.onstart = function () {
-        setListeningUi(true);
-      };
-
-      recognition.onresult = function (event) {
-        let interim = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += piece.trim() + " ";
-          } else {
-            interim += piece;
-          }
+    if (config.voiceEngine === "webspeech" && window.InterviewVoiceEngine.isRecognitionSupported()) {
+      recognition = window.InterviewVoiceEngine.startRecognition({
+        lang: config.language,
+        interimResults: true,
+        continuous: !(autoStopToggle && autoStopToggle.checked),
+        baseText: answerInput.value,
+        onStart: function () {
+          setListeningUi(true);
+        },
+        onTranscript: function (combined) {
+          answerInput.value = combined;
+          updateLiveMetrics(answerInput.value);
+        },
+        onError: function (code) {
+          console.warn("Web Speech API error:", code);
+          setListeningUi(false);
+        },
+        onEnd: function () {
+          setListeningUi(false);
         }
-        answerInput.value = (finalTranscript + interim).trim();
-        updateLiveMetrics(answerInput.value);
-      };
-
-      recognition.onerror = function (event) {
-        console.warn("Web Speech API error:", event.error);
-        setListeningUi(false);
-      };
-
-      recognition.onend = function () {
-        setListeningUi(false);
-      };
-
-      recognition.start();
+      });
       return;
     }
 

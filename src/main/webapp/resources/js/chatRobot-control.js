@@ -166,7 +166,22 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // =========================================================
     // HÀNG ĐỢI PHÁT ÂM THANH THEO TỪNG CÂU (Auto-Speak + Replay)
+    // Tái sử dụng InterviewVoiceEngine (Web Speech API) & FastAPI AI Gateway
     // =========================================================
+    function getActiveVoiceEngine() {
+        if (typeof window.getChatVoiceEngine === "function") {
+            return window.getChatVoiceEngine();
+        }
+        return localStorage.getItem("chatVoiceEngine") === "gateway" ? "gateway" : "webspeech";
+    }
+
+    function shouldUseWebSpeechTts() {
+        return (
+            getActiveVoiceEngine() === "webspeech" &&
+            Boolean(window.InterviewVoiceEngine && window.InterviewVoiceEngine.isSynthesisSupported())
+        );
+    }
+
     class SentenceAudioQueue {
         constructor() {
             this.sessionId = 0;
@@ -177,6 +192,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             this.activeButton = null;
             this.abortController = null;
             this.isAutoSpeak = false;
+            this.useWebSpeech = false;
         }
 
         startSession(button = null, { autoSpeak = false } = {}) {
@@ -185,7 +201,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             this.abortController = new AbortController();
             this.activeButton = button;
             this.isAutoSpeak = autoSpeak;
-            this._setButtonState(button, "loading");
+            this.useWebSpeech = shouldUseWebSpeechTts();
+            this._setButtonState(button, this.useWebSpeech ? "playing" : "loading");
             return this.sessionId;
         }
 
@@ -197,6 +214,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (this.abortController) {
                 this.abortController.abort();
                 this.abortController = null;
+            }
+
+            if (window.InterviewVoiceEngine) {
+                window.InterviewVoiceEngine.stopSpeaking();
+            } else if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
             }
 
             if (this.currentAudio) {
@@ -234,8 +257,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             };
             this.queue.push(item);
 
-            // Prefetch ngay câu hiện tại + 1 câu kế tiếp để phát nối tiếp không trễ
-            this._prefetchAhead(sessionId);
+            // Chỉ prefetch TTS từ FastAPI khi đang ở chế độ Gateway
+            if (!this.useWebSpeech) {
+                this._prefetchAhead(sessionId);
+            }
 
             if (!this.isPlaying) {
                 this._drain(sessionId);
@@ -251,7 +276,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         _prefetchAhead(sessionId) {
-            if (sessionId !== this.sessionId) return;
+            if (this.useWebSpeech || sessionId !== this.sessionId) return;
             const limit = Math.min(2, this.queue.length);
             for (let i = 0; i < limit; i++) {
                 const item = this.queue[i];
@@ -302,6 +327,17 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             try {
                 while (this.queue.length > 0 && sessionId === this.sessionId) {
+                    if (this.useWebSpeech && window.InterviewVoiceEngine) {
+                        const item = this.queue.shift();
+                        this._setButtonState(this.activeButton, "playing");
+                        await window.InterviewVoiceEngine.speak({
+                            text: item.text,
+                            lang: item.languageCode,
+                            rate: 1.0
+                        });
+                        continue;
+                    }
+
                     this._prefetchAhead(sessionId);
                     const item = this.queue[0];
 

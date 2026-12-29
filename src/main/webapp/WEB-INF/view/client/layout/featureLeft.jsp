@@ -92,6 +92,27 @@
               </div>
             </div>
 
+            <div class="rm-sidebar-section">
+
+              <span class="rm-sidebar-heading">
+                Nguồn giọng nói &amp; nhận diện
+              </span>
+
+              <div class="iv-choice-row iv-choice-row--stack" role="radiogroup"
+                aria-label="Nguồn giọng nói và nhận diện">
+                <button type="button" class="iv-choice-btn is-selected" data-voice-engine="webspeech"
+                  aria-pressed="true">
+                  <span>Web Speech API</span>
+                  <small>Chạy ngay trên trình duyệt</small>
+                </button>
+                <button type="button" class="iv-choice-btn" data-voice-engine="gateway"
+                  aria-pressed="false">
+                  <span>FastAPI AI Gateway</span>
+                  <small>Whisper + Supertonic cục bộ</small>
+                </button>
+              </div>
+            </div>
+
           </div>
 
           <!-- Sidebar Footer -->

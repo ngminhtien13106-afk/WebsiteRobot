@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!micButton || !messageInput) return;
 
+    const VOICE_ENGINE_STORAGE_KEY = "chatVoiceEngine";
     const DEFAULT_STATUS_TEXT = (micStatus && micStatus.textContent.trim()) || "Câu trả lời của bạn";
     const MAX_RECORDING_MS = 120000; // Giới hạn an toàn 2 phút
     const MIN_RECORDING_MS = 250;
@@ -14,11 +15,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let mediaRecorder = null;
     let activeStream = null;
+    let activeRecognition = null;
     let audioChunks = [];
     let isInitializing = false;
     let isRecording = false;
     let isProcessing = false;
     let cancelPendingStop = false;
+    let webSpeechHadError = false;
     let recordingStartTime = 0;
     let timerInterval = null;
     let maxDurationTimeout = null;
@@ -28,6 +31,10 @@ document.addEventListener("DOMContentLoaded", function () {
     let analyserFrameId = null;
     let peakAmplitude = 0;
     let hasAudioMonitor = false;
+
+    function getInterviewEngine() {
+        return window.InterviewVoiceEngine || null;
+    }
 
     function setMicStatus(text) {
         if (micStatus) {
@@ -192,6 +199,45 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
+    function getSelectedResponseLanguage() {
+        const activeResponseOption = document.querySelector(".language-option.active");
+        return (
+            (activeResponseOption && activeResponseOption.dataset.language) ||
+            localStorage.getItem("responseLanguage") ||
+            "English"
+        );
+    }
+
+    // =========================================================
+    // TÁI SỬ DỤNG BỘ CHỌN NGUỒN GIỌNG NÓI TỪ interview-studio.js
+    // =========================================================
+    const interviewEngine = getInterviewEngine();
+    const voiceEngineController = interviewEngine
+        ? interviewEngine.bindVoiceEngineSelector({
+            selector: "[data-voice-engine]",
+            storageKey: VOICE_ENGINE_STORAGE_KEY,
+            defaultEngine: "webspeech",
+            onChange: function (nextEngine) {
+                stopRecording({ cancel: true });
+                if (typeof window.stopRoboMateAudio === "function") {
+                    window.stopRoboMateAudio();
+                }
+                console.log("Nguồn giọng nói & nhận diện:", nextEngine);
+            }
+        })
+        : null;
+
+    function getChatVoiceEngine() {
+        if (voiceEngineController) {
+            return voiceEngineController.getEngine();
+        }
+        return localStorage.getItem(VOICE_ENGINE_STORAGE_KEY) === "gateway"
+            ? "gateway"
+            : "webspeech";
+    }
+
+    window.getChatVoiceEngine = getChatVoiceEngine;
+
     // Gắn chọn ngôn ngữ micro bằng Vanilla JS (không phụ thuộc jQuery CDN)
     function initSpeakLanguageSelector() {
         const options = document.querySelectorAll(".language-option-speak");
@@ -220,14 +266,45 @@ document.addEventListener("DOMContentLoaded", function () {
 
     initSpeakLanguageSelector();
 
+    function startRecordingTimer(labelPrefix) {
+        recordingStartTime = Date.now();
+        setMicStatus(`${labelPrefix} (00:00)`);
+
+        timerInterval = setInterval(() => {
+            if (!isRecording) return;
+            setMicStatus(`${labelPrefix} (${formatElapsed(Date.now() - recordingStartTime)})`);
+        }, 500);
+
+        maxDurationTimeout = setTimeout(() => {
+            if (isRecording) {
+                stopRecording({ cancel: false });
+            }
+        }, MAX_RECORDING_MS);
+    }
+
     function stopRecording({ cancel = false } = {}) {
-        if (!isRecording && !mediaRecorder) return;
+        if (!isRecording && !mediaRecorder && !activeRecognition) return;
 
         cancelPendingStop = cancel;
         isRecording = false;
         clearTimers();
         stopAudioMonitor();
 
+        // 1. Dừng Web Speech API nếu đang chạy
+        if (activeRecognition) {
+            const controller = activeRecognition;
+            activeRecognition = null;
+            setButtonState("idle");
+            if (cancel) {
+                setMicStatus(DEFAULT_STATUS_TEXT);
+                controller.abort();
+            } else {
+                controller.stop();
+            }
+            return;
+        }
+
+        // 2. Dừng MediaRecorder (FastAPI AI Gateway)
         if (mediaRecorder && mediaRecorder.state === "recording") {
             if (cancel) {
                 setButtonState("idle");
@@ -259,16 +336,95 @@ document.addEventListener("DOMContentLoaded", function () {
         stopRecording({ cancel: true });
     });
 
-    micButton.addEventListener("click", async function () {
-        if (isInitializing || isProcessing) {
-            return;
+    // =========================================================
+    // CHẾ ĐỘ 1: WEB SPEECH API (Tái sử dụng từ interview-studio.js)
+    // =========================================================
+    function startWebSpeechListening() {
+        const engineApi = getInterviewEngine();
+        if (!engineApi || !engineApi.isRecognitionSupported()) {
+            return false;
         }
 
-        if (isRecording) {
-            stopRecording({ cancel: false });
-            return;
-        }
+        const speakLang = getSelectedSpeakLanguage();
+        const fallbackLang = getSelectedResponseLanguage();
+        const resolvedBcp47 = engineApi.toBcp47(speakLang, fallbackLang);
 
+        cancelPendingStop = false;
+        webSpeechHadError = false;
+        isInitializing = true;
+        setButtonState("initializing");
+        setMicStatus("Đang mở Web Speech API...");
+
+        try {
+            activeRecognition = engineApi.startRecognition({
+                lang: speakLang,
+                fallbackLang: fallbackLang,
+                continuous: true,
+                interimResults: true,
+                baseText: messageInput.value,
+                onStart: ({ lang }) => {
+                    isInitializing = false;
+                    isRecording = true;
+                    setButtonState("recording");
+                    startRecordingTimer(`Đang nghe (${lang || resolvedBcp47})...`);
+                },
+                onTranscript: (combinedText) => {
+                    if (cancelPendingStop) return;
+                    messageInput.value = combinedText;
+                },
+                onError: (code, friendlyMessage) => {
+                    console.warn("Web Speech API error:", code);
+                    isInitializing = false;
+                    isRecording = false;
+                    clearTimers();
+                    activeRecognition = null;
+                    setButtonState("idle");
+                    if (!cancelPendingStop && friendlyMessage) {
+                        webSpeechHadError = true;
+                        setMicStatus(friendlyMessage);
+                    }
+                },
+                onEnd: () => {
+                    const wasCancelled = cancelPendingStop;
+                    const hadError = webSpeechHadError;
+                    isInitializing = false;
+                    isRecording = false;
+                    clearTimers();
+                    activeRecognition = null;
+                    cancelPendingStop = false;
+                    webSpeechHadError = false;
+                    setButtonState("idle");
+
+                    if (wasCancelled) {
+                        setMicStatus(DEFAULT_STATUS_TEXT);
+                        return;
+                    }
+
+                    if (!hadError) {
+                        if (messageInput.value.trim()) {
+                            messageInput.focus();
+                            setMicStatus(DEFAULT_STATUS_TEXT);
+                        } else {
+                            setMicStatus("Không nghe rõ giọng nói, hãy thử lại");
+                        }
+                    }
+                }
+            });
+            return true;
+        } catch (err) {
+            console.warn("Không thể khởi động Web Speech API, chuyển sang Gateway:", err);
+            isInitializing = false;
+            isRecording = false;
+            activeRecognition = null;
+            setButtonState("idle");
+            return false;
+        }
+    }
+
+    // =========================================================
+    // CHẾ ĐỘ 2: FASTAPI AI GATEWAY (MediaRecorder -> Whisper.cpp)
+    // =========================================================
+    async function startGatewayRecording() {
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
             const hint = window.isSecureContext
                 ? "Trình duyệt không hỗ trợ ghi âm microphone"
@@ -280,11 +436,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (typeof window.MediaRecorder === "undefined") {
             setMicStatus("Trình duyệt không hỗ trợ MediaRecorder");
             return;
-        }
-
-        // Dừng giọng đọc RoboMate nếu đang nói khi người dùng bấm mic
-        if (typeof window.stopRoboMateAudio === "function") {
-            window.stopRoboMateAudio();
         }
 
         isInitializing = true;
@@ -366,7 +517,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 isProcessing = true;
                 setButtonState("processing");
-                setMicStatus("Đang nhận diện giọng nói...");
+                setMicStatus("Đang nhận diện giọng nói (Whisper)...");
 
                 const formData = new FormData();
                 formData.append("audio", audioBlob, getFilenameForMimeType(resolvedMime));
@@ -416,24 +567,12 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             recorder.start();
-            recordingStartTime = Date.now();
             isRecording = true;
             isInitializing = false;
 
             startAudioMonitor(stream);
             setButtonState("recording");
-            setMicStatus("Đang nghe... (00:00)");
-
-            timerInterval = setInterval(() => {
-                if (!isRecording) return;
-                setMicStatus(`Đang nghe... (${formatElapsed(Date.now() - recordingStartTime)})`);
-            }, 500);
-
-            maxDurationTimeout = setTimeout(() => {
-                if (isRecording) {
-                    stopRecording({ cancel: false });
-                }
-            }, MAX_RECORDING_MS);
+            startRecordingTimer("Đang nghe (Whisper)...");
 
         } catch (error) {
             console.error("Lỗi microphone:", error);
@@ -451,5 +590,32 @@ document.addEventListener("DOMContentLoaded", function () {
                 setMicStatus("Không thể truy cập microphone");
             }
         }
+    }
+
+    micButton.addEventListener("click", async function () {
+        if (isInitializing || isProcessing) {
+            return;
+        }
+
+        if (isRecording) {
+            stopRecording({ cancel: false });
+            return;
+        }
+
+        // Dừng giọng đọc RoboMate nếu đang nói khi người dùng bấm mic
+        if (typeof window.stopRoboMateAudio === "function") {
+            window.stopRoboMateAudio();
+        }
+
+        const engine = getChatVoiceEngine();
+        if (engine === "webspeech") {
+            const started = startWebSpeechListening();
+            if (started) {
+                return;
+            }
+            // Trình duyệt không hỗ trợ Web Speech API -> tự fallback sang FastAPI AI Gateway
+        }
+
+        await startGatewayRecording();
     });
 });
