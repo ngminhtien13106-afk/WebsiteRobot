@@ -189,14 +189,30 @@ document.addEventListener("DOMContentLoaded", function () {
         return trimmed;
     }
 
+    const RESPONSE_LANG_TO_SPEAK_CODE = {
+        Vietnamese: "vi",
+        Korean: "ko",
+        English: "en",
+        Japanese: "ja"
+    };
+
+    function getFallbackSpeakCodeFromResponse() {
+        const respLang = getSelectedResponseLanguage();
+        return RESPONSE_LANG_TO_SPEAK_CODE[respLang] || "vi";
+    }
+
     function getSelectedSpeakLanguage() {
         const activeSpeakOption = document.querySelector(".language-option-speak.active");
-        return (
+        const lang = (
             (activeSpeakOption && activeSpeakOption.dataset.language) ||
             window.selectedSpeakLanguage ||
             localStorage.getItem("speakLanguage") ||
             "auto"
         );
+        if (getChatVoiceEngine() === "webspeech" && lang === "auto") {
+            return getFallbackSpeakCodeFromResponse();
+        }
+        return lang;
     }
 
     function getSelectedResponseLanguage() {
@@ -212,6 +228,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // TÁI SỬ DỤNG BỘ CHỌN NGUỒN GIỌNG NÓI TỪ interview-studio.js
     // =========================================================
     const interviewEngine = getInterviewEngine();
+    let syncSpeakLanguageOptions = null;
+
     const voiceEngineController = interviewEngine
         ? interviewEngine.bindVoiceEngineSelector({
             selector: "[data-voice-engine]",
@@ -221,6 +239,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 stopRecording({ cancel: true });
                 if (typeof window.stopRoboMateAudio === "function") {
                     window.stopRoboMateAudio();
+                }
+                if (typeof syncSpeakLanguageOptions === "function") {
+                    syncSpeakLanguageOptions(nextEngine);
                 }
                 console.log("Nguồn giọng nói & nhận diện:", nextEngine);
             }
@@ -240,26 +261,53 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Gắn chọn ngôn ngữ micro bằng Vanilla JS (không phụ thuộc jQuery CDN)
     function initSpeakLanguageSelector() {
-        const options = document.querySelectorAll(".language-option-speak");
+        const options = Array.from(document.querySelectorAll(".language-option-speak"));
         if (!options.length) return;
 
-        const saved = localStorage.getItem("speakLanguage") || "auto";
-        window.selectedSpeakLanguage = saved;
+        const autoOption = options.find(item => item.dataset.language === "auto");
 
-        const syncUI = (lang) => {
+        const setActiveSpeakLang = (lang) => {
+            localStorage.setItem("speakLanguage", lang);
+            window.selectedSpeakLanguage = lang;
             options.forEach(item => {
                 item.classList.toggle("active", item.dataset.language === lang);
             });
         };
 
-        syncUI(saved);
+        syncSpeakLanguageOptions = (engine) => {
+            const disableAuto = engine === "webspeech";
+
+            if (autoOption) {
+                autoOption.classList.toggle("is-disabled", disableAuto);
+                autoOption.setAttribute("aria-disabled", disableAuto ? "true" : "false");
+                if (disableAuto) {
+                    autoOption.title = "Web Speech API không hỗ trợ tự nhận diện — hãy chọn ngôn ngữ cụ thể hoặc chuyển sang FastAPI AI Gateway";
+                } else {
+                    autoOption.removeAttribute("title");
+                }
+            }
+
+            const current = window.selectedSpeakLanguage || localStorage.getItem("speakLanguage") || "auto";
+            if (disableAuto && current === "auto") {
+                setActiveSpeakLang(getFallbackSpeakCodeFromResponse());
+            } else {
+                options.forEach(item => {
+                    item.classList.toggle("active", item.dataset.language === current);
+                });
+            }
+        };
+
+        const saved = localStorage.getItem("speakLanguage") || "auto";
+        window.selectedSpeakLanguage = saved;
+        syncSpeakLanguageOptions(getChatVoiceEngine());
 
         options.forEach(option => {
             option.addEventListener("click", function () {
+                if (this.classList.contains("is-disabled") || this.getAttribute("aria-disabled") === "true") {
+                    return;
+                }
                 const selected = this.dataset.language || "auto";
-                localStorage.setItem("speakLanguage", selected);
-                window.selectedSpeakLanguage = selected;
-                syncUI(selected);
+                setActiveSpeakLang(selected);
             });
         });
     }

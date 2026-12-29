@@ -655,6 +655,16 @@ h5,
   font-weight: 600;
 }
 
+.rm-sidebar-item.is-disabled,
+.rm-sidebar-item.is-disabled:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent;
+  border-color: transparent;
+  color: var(--rm-muted);
+  user-select: none;
+}
+
 .rm-language-scroll {
   max-height: 185px;
   overflow-y: auto;
