@@ -26,65 +26,72 @@
       </button>
     </div>
 
-    <!-- Chat Display -->
-    <div id="chatDisplayBox" class="chat-display-area">
+    <!-- Chat Display (Scrollable Conversation Area) -->
+    <div class="chat-scroll-shell">
+      <div id="chatDisplayBox" class="chat-display-area">
 
-      <div class="chat-welcome" id="chatWelcome">
-        <div class="welcome-avatar">
-          <i class="bi bi-soundwave"></i>
+        <div class="chat-welcome" id="chatWelcome">
+          <div class="welcome-avatar">
+            <i class="bi bi-soundwave"></i>
+          </div>
+
+          <h3>Sẵn sàng bắt đầu buổi luyện nói</h3>
+
+          <p>
+            Chọn ngôn ngữ ở cột trái, bấm micro để trả lời trực tiếp bằng Tiếng Việt,
+            English, 日本語 hoặc 한국어.
+          </p>
+
+          <span class="welcome-hint">
+            Bạn cũng có thể chọn một kịch bản mẫu phía trên để mở đầu nhanh.
+          </span>
         </div>
 
-        <h3>Sẵn sàng bắt đầu buổi luyện nói</h3>
+        <c:forEach var="item" items="${chatHistory}">
 
-        <p>
-          Chọn ngôn ngữ ở cột trái, bấm micro để trả lời trực tiếp bằng Tiếng Việt,
-          English, 日本語 hoặc 한국어.
-        </p>
+          <!-- User Message -->
+          <c:if test="${not empty item.question}">
+            <div class="message-row user-row">
+              <div class="message-content">
+                <span class="message-name">Bạn</span>
 
-        <span class="welcome-hint">
-          Bạn cũng có thể chọn một kịch bản mẫu phía trên để mở đầu nhanh.
-        </span>
+                <div class="chat-bubble chat-bubble-user">
+                  <p>${item.question}</p>
+                </div>
+              </div>
+
+              <div class="user-avatar">
+                <i class="bi bi-person-fill"></i>
+              </div>
+            </div>
+          </c:if>
+
+          <!-- Robot Message -->
+          <c:if test="${not empty item.answer}">
+            <div class="message-row robot-row">
+
+              <div class="robot-message-avatar">
+                <i class="bi bi-soundwave"></i>
+              </div>
+
+              <div class="message-content">
+                <span class="message-name">LingoPrep</span>
+
+                <div class="chat-bubble chat-bubble-robot">
+                  <p class="answerChat">${item.answer}</p>
+                </div>
+              </div>
+            </div>
+          </c:if>
+
+        </c:forEach>
+
       </div>
 
-      <c:forEach var="item" items="${chatHistory}">
-
-        <!-- User Message -->
-        <c:if test="${not empty item.question}">
-          <div class="message-row user-row">
-            <div class="message-content">
-              <span class="message-name">Bạn</span>
-
-              <div class="chat-bubble chat-bubble-user">
-                <p>${item.question}</p>
-              </div>
-            </div>
-
-            <div class="user-avatar">
-              <i class="bi bi-person-fill"></i>
-            </div>
-          </div>
-        </c:if>
-
-        <!-- Robot Message -->
-        <c:if test="${not empty item.answer}">
-          <div class="message-row robot-row">
-
-            <div class="robot-message-avatar">
-              <i class="bi bi-soundwave"></i>
-            </div>
-
-            <div class="message-content">
-              <span class="message-name">LingoPrep</span>
-
-              <div class="chat-bubble chat-bubble-robot">
-                <p class="answerChat">${item.answer}</p>
-              </div>
-            </div>
-          </div>
-        </c:if>
-
-      </c:forEach>
-
+      <button type="button" id="btnScrollBottom" class="chat-scroll-bottom-btn"
+        aria-label="Cuộn xuống tin nhắn mới nhất" title="Cuộn xuống mới nhất">
+        <i class="bi bi-arrow-down"></i>
+      </button>
     </div>
 
     <!-- Chat Composer -->

@@ -1,0 +1,551 @@
+/* =========================================================
+   LINGOPREP — INTERACTIVE PET COMPANION
+   Synchronized with LingoPrep studio palette:
+   Surface #FFFFFF | Border #E4E4DF | Ink #15171A | Accent #0F766E
+========================================================= */
+
+.lp-pet-layer {
+  --pet-surface: var(--lp-surface, #FFFFFF);
+  --pet-border: var(--lp-border, #E4E4DF);
+  --pet-border-strong: var(--lp-border-strong, #D0D0C8);
+  --pet-ink: var(--lp-ink, #15171A);
+  --pet-ink-muted: var(--lp-ink-muted, #687078);
+  --pet-accent: var(--lp-accent, #0F766E);
+  --pet-accent-soft: var(--lp-accent-soft, #EDF7F5);
+  --pet-accent-border: var(--lp-accent-border, #BFE3DD);
+  --pet-font: var(--lp-font-sans, 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif);
+  --pet-size: 78px;
+
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  font-family: var(--pet-font);
+  overflow: hidden;
+}
+
+/* =========================================================
+   HOME ANCHOR DOCK & PET SELECTOR (<select>)
+========================================================= */
+.lp-pet-dock {
+  position: fixed;
+  right: 24px;
+  bottom: 56px;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  background: var(--pet-surface);
+  border: 1px solid var(--pet-border);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(21, 23, 26, 0.06);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lp-pet-dock:hover {
+  border-color: var(--pet-border-strong);
+}
+
+.lp-pet-dock:focus-within {
+  border-color: var(--pet-accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.lp-pet-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--pet-accent);
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.lp-pet-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-pet-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--pet-ink);
+  font-family: var(--pet-font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 3px 22px 3px 2px;
+  cursor: pointer;
+  outline: none;
+}
+
+.lp-pet-select option {
+  color: var(--pet-ink);
+  background: var(--pet-surface);
+}
+
+.lp-pet-select-chevron {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  color: var(--pet-ink-muted);
+  pointer-events: none;
+}
+
+/* =========================================================
+   PET ACTOR (MOVABLE COMPANION)
+========================================================= */
+.lp-pet-actor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--pet-size);
+  height: var(--pet-size);
+  margin-left: calc(var(--pet-size) * -0.5);
+  margin-top: calc(var(--pet-size) * -0.5);
+  padding: 0;
+  border: none;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+  outline: none;
+}
+
+.lp-pet-actor:focus-visible .lp-pet-stage {
+  filter: drop-shadow(0 0 0 rgba(15, 118, 110, 0))
+    drop-shadow(0 0 4px rgba(15, 118, 110, 0.45));
+}
+
+.lp-pet-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 56%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(21, 23, 26, 0.11);
+  transform: translateX(-50%);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.lp-pet-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 82%;
+  will-change: transform;
+}
+
+.lp-pet-flip {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleX(var(--pet-facing, 1));
+}
+
+.lp-pet-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Head subtle tilt when idle tracking mouse */
+.lp-pet-head {
+  transform-origin: 44px 40px;
+  transition: transform 0.14s ease-out;
+  transform: rotate(var(--pet-head-tilt, 0deg));
+}
+
+/* Idle breathing */
+.lp-pet-actor.is-idle .lp-pet-body-group {
+  transform-origin: 44px 72px;
+  animation: lpPetBreathe 3.2s ease-in-out infinite;
+}
+
+.lp-pet-actor.is-idle .lp-pet-tail {
+  transform-origin: 24px 60px;
+  animation: lpPetTailIdle 3.8s ease-in-out infinite;
+}
+
+/* Eyelid blinking */
+.lp-pet-eyelid {
+  opacity: 0;
+  transform-origin: center;
+  transition: opacity 0.06s ease;
+}
+
+.lp-pet-actor.is-blinking .lp-pet-eyelid {
+  opacity: 1;
+}
+
+/* Running animation */
+.lp-pet-actor.is-running .lp-pet-stage {
+  animation: lpPetRunBounce 0.32s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+}
+
+.lp-pet-actor.is-running .lp-pet-shadow {
+  animation: lpPetShadowRun 0.32s ease-in-out infinite;
+}
+
+.lp-pet-actor.is-running .lp-pet-leg-front {
+  transform-origin: 52px 68px;
+  animation: lpPetLegFront 0.32s ease-in-out infinite;
+}
+
+.lp-pet-actor.is-running .lp-pet-leg-back {
+  transform-origin: 34px 68px;
+  animation: lpPetLegBack 0.32s ease-in-out infinite;
+}
+
+.lp-pet-actor.is-running .lp-pet-ear-left {
+  transform-origin: 30px 26px;
+  animation: lpPetEarBounce 0.32s ease-in-out infinite;
+}
+
+.lp-pet-actor.is-running .lp-pet-ear-right {
+  transform-origin: 58px 26px;
+  animation: lpPetEarBounce 0.32s ease-in-out infinite reverse;
+}
+
+.lp-pet-actor.is-running .lp-pet-tail {
+  transform-origin: 24px 60px;
+  animation: lpPetTailRun 0.28s ease-in-out infinite;
+}
+
+/* Click bounce & character swap pop */
+.lp-pet-actor.is-bouncing .lp-pet-stage {
+  animation: lpPetHappyHop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-pet-actor.is-swapping .lp-pet-stage {
+  animation: lpPetSwapPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================
+   SPEECH BUBBLE (ATTACHED TO HEAD)
+========================================================= */
+.lp-pet-bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: 248px;
+  min-width: 150px;
+  padding: 10px 28px 10px 12px;
+  background: var(--pet-surface);
+  border: 1px solid var(--pet-border);
+  border-radius: 11px;
+  color: var(--pet-ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.48;
+  box-shadow: 0 4px 16px rgba(21, 23, 26, 0.08);
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.lp-pet-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.lp-pet-bubble.is-entering {
+  animation: lpPetBubbleEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-pet-bubble-text {
+  margin: 0;
+  word-wrap: break-word;
+}
+
+.lp-pet-bubble-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pet-ink-muted);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.lp-pet-bubble-close:hover {
+  background: var(--pet-accent-soft);
+  color: var(--pet-accent);
+}
+
+.lp-pet-bubble-close:focus-visible {
+  outline: 2px solid var(--pet-accent);
+  outline-offset: 1px;
+}
+
+/* Pointer triangle synchronized to pet head X */
+.lp-pet-bubble-arrow {
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--pet-surface);
+  border-right: 1px solid var(--pet-border);
+  border-bottom: 1px solid var(--pet-border);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* Flipped below pet when near top header */
+.lp-pet-bubble.is-below .lp-pet-bubble-arrow {
+  bottom: auto;
+  top: -5px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid var(--pet-border);
+  border-top: 1px solid var(--pet-border);
+}
+
+/* =========================================================
+   CLICK TARGET RIPPLE MARKER
+========================================================= */
+.lp-pet-click-mark {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pet-accent);
+  background: rgba(15, 118, 110, 0.12);
+  pointer-events: none;
+  animation: lpPetClickPing 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* =========================================================
+   KEYFRAMES
+========================================================= */
+@keyframes lpPetBreathe {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.2px) scaleY(1.022);
+  }
+}
+
+@keyframes lpPetTailIdle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes lpPetTailRun {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes lpPetRunBounce {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes lpPetShadowRun {
+  0%, 100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(-50%) scaleX(0.76);
+    opacity: 0.48;
+  }
+}
+
+@keyframes lpPetLegFront {
+  0%, 100% {
+    transform: rotate(-16deg) translateY(0);
+  }
+  50% {
+    transform: rotate(18deg) translateY(-1.5px);
+  }
+}
+
+@keyframes lpPetLegBack {
+  0%, 100% {
+    transform: rotate(16deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-18deg) translateY(-1.5px);
+  }
+}
+
+@keyframes lpPetEarBounce {
+  0%, 100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes lpPetHappyHop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  25% {
+    transform: translateY(2px) scale(1.07, 0.92);
+  }
+  55% {
+    transform: translateY(-9px) scale(0.96, 1.05);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes lpPetSwapPop {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.84) translateY(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes lpPetBubbleEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lpPetClickPing {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE ADJUSTMENTS (TABLET & 390px MOBILE)
+========================================================= */
+@media (max-width: 768px) {
+  .lp-pet-layer {
+    --pet-size: 62px;
+  }
+
+  .lp-pet-dock {
+    right: 16px;
+    bottom: 76px;
+    padding: 3px 5px 3px 8px;
+  }
+
+  .lp-pet-select {
+    font-size: 12.5px;
+    padding: 2px 20px 2px 2px;
+  }
+
+  .lp-pet-bubble {
+    max-width: 224px;
+    font-size: 12.5px;
+    padding: 8px 26px 8px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lp-pet-layer {
+    --pet-size: 56px;
+  }
+
+  .lp-pet-dock {
+    right: 12px;
+    bottom: 78px;
+    border-radius: 9px;
+  }
+
+  .lp-pet-select {
+    font-size: 12px;
+  }
+
+  .lp-pet-bubble {
+    max-width: 212px;
+    min-width: 136px;
+    font-size: 12px;
+    line-height: 1.44;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION SUPPORT
+========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .lp-pet-actor.is-idle .lp-pet-body-group,
+  .lp-pet-actor.is-idle .lp-pet-tail,
+  .lp-pet-actor.is-running .lp-pet-stage,
+  .lp-pet-actor.is-running .lp-pet-shadow,
+  .lp-pet-actor.is-running .lp-pet-leg-front,
+  .lp-pet-actor.is-running .lp-pet-leg-back,
+  .lp-pet-actor.is-running .lp-pet-ear-left,
+  .lp-pet-actor.is-running .lp-pet-ear-right,
+  .lp-pet-actor.is-running .lp-pet-tail,
+  .lp-pet-actor.is-bouncing .lp-pet-stage,
+  .lp-pet-actor.is-swapping .lp-pet-stage,
+  .lp-pet-bubble.is-entering,
+  .lp-pet-click-mark {
+    animation: none !important;
+  }
+
+  .lp-pet-flip,
+  .lp-pet-head,
+  .lp-pet-bubble,
+  .lp-pet-dock {
+    transition: none !important;
+  }
+}

@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const chatForm = document.getElementById("chatInputForm");
     const chatInput = document.getElementById("chat-message-input");
     const chatDisplay = document.getElementById("chatDisplayBox");
+    const btnScrollBottom = document.getElementById("btnScrollBottom");
     const sendButton = document.getElementById("btnSendChat");
     const btnNewConser = document.getElementById("btnNewConver");
     const currentConversationElement = document.getElementById("currentConversationId");
@@ -638,7 +639,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     receivedAnyToken = true;
                     const bubble = ensureStreamBubble();
                     bubble.appendText(tokenText);
-                    scrollToBottom();
+                    scrollToBottom({ force: false, smooth: false });
                 },
                 sentence: (payload) => {
                     const sentenceText = typeof payload === "string" ? payload : (payload?.text || "");
@@ -766,18 +767,52 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // =========================================================
-    // HIỆU ỨNG GIAO DIỆN
+    // HIỆU ỨNG GIAO DIỆN & CUỘN CUỘC TRÒ CHUYỆN
     // =========================================================
     const originalSendButton = sendButton.innerHTML;
+    const SCROLL_BOTTOM_THRESHOLD = 96;
 
-    function scrollToBottom() {
+    function isNearBottom() {
+        const distanceFromBottom =
+            chatDisplay.scrollHeight - chatDisplay.scrollTop - chatDisplay.clientHeight;
+        return distanceFromBottom <= SCROLL_BOTTOM_THRESHOLD;
+    }
+
+    function updateScrollBottomButton() {
+        if (!btnScrollBottom) return;
+        const canScroll = chatDisplay.scrollHeight - chatDisplay.clientHeight > 40;
+        const shouldShow = canScroll && !isNearBottom();
+        btnScrollBottom.classList.toggle("is-visible", shouldShow);
+    }
+
+    function scrollToBottom({ force = true, smooth = true } = {}) {
+        if (!force && !isNearBottom()) {
+            updateScrollBottomButton();
+            return;
+        }
         requestAnimationFrame(() => {
-            chatDisplay.scrollTo({
-                top: chatDisplay.scrollHeight,
-                behavior: "smooth"
-            });
+            if (smooth) {
+                chatDisplay.scrollTo({
+                    top: chatDisplay.scrollHeight,
+                    behavior: "smooth"
+                });
+            } else {
+                chatDisplay.scrollTop = chatDisplay.scrollHeight;
+            }
+            updateScrollBottomButton();
         });
     }
+
+    chatDisplay.addEventListener("scroll", updateScrollBottomButton, { passive: true });
+    window.addEventListener("resize", updateScrollBottomButton, { passive: true });
+
+    if (btnScrollBottom) {
+        btnScrollBottom.addEventListener("click", () => {
+            scrollToBottom({ force: true, smooth: true });
+        });
+    }
+
+    updateScrollBottomButton();
 
     function setSendingState(isSending) {
         sendButton.disabled = isSending;

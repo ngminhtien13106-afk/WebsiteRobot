@@ -15,7 +15,7 @@
               </p>
 
               <div class="lp-hero-actions">
-                <a href="/interview" class="lp-btn-primary">
+                <a href="/chat" class="lp-btn-primary">
                   Thử một câu hỏi ngay
                 </a>
 

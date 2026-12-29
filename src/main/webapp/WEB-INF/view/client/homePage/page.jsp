@@ -22,6 +22,7 @@
 
           <link rel="stylesheet" href="/css/landing.css">
           <link rel="stylesheet" href="/css/robot-control.css">
+          <link rel="stylesheet" href="/css/pet-companion.css">
 
 
 
@@ -48,10 +49,13 @@
 
           <jsp:include page="../layout/footer.jsp" />
 
+          <div id="lpPetCompanionRoot"></div>
+
           <!-- Giữ nguyên thứ tự thư viện và script gốc -->
           <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
 
           <script src="/js/main.js"></script>
+          <script src="/js/pet-companion.js"></script>
 
 
         </body>
