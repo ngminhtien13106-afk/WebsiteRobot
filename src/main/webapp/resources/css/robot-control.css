@@ -1031,3 +1031,10 @@ main>.d-flex p {
 .rm-language-scroll::-webkit-scrollbar-track {
   background: #ddd9d9;
 }
+
+.rm-sidebar-pagination {
+  border-radius: 0px 0px 20px 20px;
+  background-color: #edf0f1;
+  height: 48px;
+
+}

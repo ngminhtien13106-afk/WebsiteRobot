@@ -1,4 +1,3 @@
-
 package vn.websiteRobot.Service;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -19,10 +18,10 @@ public class WhisperService {
   private final ObjectMapper objectMapper;
 
   public WhisperService(
-      @Value("${whisper.api.url}") String whisperUrl,
+      @Value("${ai.gateway.url:${whisper.api.url:http://127.0.0.1:8000}}") String gatewayUrl,
       ObjectMapper objectMapper) {
 
-    this.restClient = RestClient.create(whisperUrl);
+    this.restClient = RestClient.create(gatewayUrl);
     this.objectMapper = objectMapper;
   }
 
@@ -38,12 +37,10 @@ public class WhisperService {
       body.add("file", audioFile.getResource());
       body.add("temperature", "0.0");
       body.add("response_format", "json");
-
-      // Chỉ định ngôn ngữ người dùng đang nói
       body.add("language", language);
 
       String response = restClient.post()
-          .uri("/inference")
+          .uri("/stt")
           .contentType(MediaType.MULTIPART_FORM_DATA)
           .body(body)
           .retrieve()
@@ -53,7 +50,7 @@ public class WhisperService {
 
       String transcript = result.path("text").asText("").trim();
 
-      System.out.println("Whisper language: " + language);
+      System.out.println("Whisper (via FastAPI) language: " + language);
       System.out.println("Whisper JSON: " + response);
       System.out.println("Transcript: " + transcript);
 
@@ -61,8 +58,7 @@ public class WhisperService {
 
     } catch (Exception e) {
       throw new RuntimeException(
-          "Không thể chuyển đổi giọng nói thành văn bản: "
-              + e.getMessage(),
+          "Không thể chuyển đổi giọng nói thành văn bản: " + e.getMessage(),
           e);
     }
   }

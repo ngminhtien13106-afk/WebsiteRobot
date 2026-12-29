@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", async function () {
 
     const chatForm = document.getElementById("chatInputForm");
@@ -14,49 +13,417 @@ document.addEventListener("DOMContentLoaded", async function () {
         return;
     }
 
-   
-// Ngôn ngữ RoboMate sẽ sử dụng để trả lời
-let selectedResponseLanguage =
-    localStorage.getItem("responseLanguage") || "English";
-// LANGUAGE SELECTION
+    // Ngôn ngữ RoboMate sẽ sử dụng để trả lời
+    let selectedResponseLanguage =
+        localStorage.getItem("responseLanguage") || "English";
 
-document.querySelectorAll(".language-option").forEach(option => {
+    const LANGUAGE_TO_TTS_CODE = {
+        Vietnamese: "vi",
+        Korean: "ko",
+        English: "en",
+        Japanese: "ja",
+        Chinese: "na"
+    };
 
-    option.addEventListener("click", function (event) {
+    function getTtsLanguageCode(responseLanguage) {
+        return LANGUAGE_TO_TTS_CODE[responseLanguage] || "en";
+    }
 
-        event.preventDefault();
+    // LANGUAGE SELECTION
+    document.querySelectorAll(".language-option").forEach(option => {
+        option.addEventListener("click", function (event) {
+            event.preventDefault();
 
-        selectedResponseLanguage = this.dataset.language;
+            selectedResponseLanguage = this.dataset.language;
+            localStorage.setItem("responseLanguage", selectedResponseLanguage);
 
-        // Lưu lựa chọn để không mất khi tải lại trang
-        localStorage.setItem(
-            "responseLanguage",
-            selectedResponseLanguage
-        );
+            console.log("Ngôn ngữ trả lời:", selectedResponseLanguage);
 
-        console.log(
-            "Ngôn ngữ trả lời:",
-            selectedResponseLanguage
-        );
+            document.querySelectorAll(".language-option")
+                .forEach(item => item.classList.remove("active"));
 
-        // Cập nhật trạng thái giao diện
-        document.querySelectorAll(".language-option")
-            .forEach(item => item.classList.remove("active"));
-
-        this.classList.add("active");
-
+            this.classList.add("active");
+        });
     });
 
-});
+    // =========================================================
+    // TÁCH CÂU PHÍA FRONTEND (dùng cho nút loa nghe lại từng câu)
+    // =========================================================
+    const ABBREVIATIONS = new Set([
+        "mr.", "mrs.", "ms.", "dr.", "prof.", "sr.", "jr.",
+        "etc.", "e.g.", "i.e.", "vs.", "inc.", "ltd.", "co.", "st."
+    ]);
 
-    // LOAD CHAT HISTORY
+    function splitIntoSentences(text, softMaxChars = 180) {
+        if (!text || !text.trim()) return [];
+
+        const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+        const sentences = [];
+
+        for (const line of lines) {
+            let start = 0;
+
+            for (let i = 0; i < line.length; i++) {
+                const c = line[i];
+
+                // Dấu kết câu CJK (Nhật / Trung)
+                if (c === "。" || c === "！" || c === "？") {
+                    const chunk = line.slice(start, i + 1).trim();
+                    if (chunk) sentences.push(chunk);
+                    start = i + 1;
+                    continue;
+                }
+
+                // Dấu kết câu Latin / Tiếng Việt / Tiếng Hàn
+                if (c === "." || c === "!" || c === "?") {
+                    const next = line[i + 1];
+                    if (next === "." || next === "!" || next === "?") {
+                        continue;
+                    }
+
+                    let endPos = i + 1;
+                    while (endPos < line.length && `"'')]}”’`.includes(line[endPos])) {
+                        endPos++;
+                    }
+
+                    const atEnd = endPos >= line.length;
+                    const followedBySpace = !atEnd && /\s/.test(line[endPos]);
+
+                    if (!atEnd && !followedBySpace) {
+                        continue;
+                    }
+
+                    if (c === ".") {
+                        // Số thập phân: 3.14
+                        if (i > 0 && i + 1 < line.length && /\d/.test(line[i - 1]) && /\d/.test(line[i + 1])) {
+                            continue;
+                        }
+                        // Đánh số đầu dòng: "1. "
+                        if (/^\s*\d+\.$/.test(line.slice(start, i + 1))) {
+                            continue;
+                        }
+                        // Từ viết tắt phổ biến: Mr., Dr., ...
+                        let wordStart = i;
+                        while (wordStart > start && !/\s/.test(line[wordStart - 1])) {
+                            wordStart--;
+                        }
+                        const word = line.slice(wordStart, i + 1).toLowerCase();
+                        if (ABBREVIATIONS.has(word)) {
+                            continue;
+                        }
+                        if (word.length === 2 && /[A-Z]/.test(line[wordStart])) {
+                            continue;
+                        }
+                    }
+
+                    const chunk = line.slice(start, endPos).trim();
+                    if (chunk) sentences.push(chunk);
+                    start = endPos;
+                    while (start < line.length && /\s/.test(line[start])) {
+                        start++;
+                    }
+                    i = start - 1;
+                }
+            }
+
+            let remainder = line.slice(start).trim();
+            while (remainder.length > softMaxChars) {
+                let cut = -1;
+                for (let j = softMaxChars; j >= 60; j--) {
+                    if (",;:、，".includes(remainder[j])) {
+                        cut = j + 1;
+                        break;
+                    }
+                }
+                if (cut < 0) {
+                    for (let j = softMaxChars; j >= 80; j--) {
+                        if (/\s/.test(remainder[j])) {
+                            cut = j + 1;
+                            break;
+                        }
+                    }
+                }
+                if (cut < 0) {
+                    break;
+                }
+                const part = remainder.slice(0, cut).trim();
+                if (part) sentences.push(part);
+                remainder = remainder.slice(cut).trim();
+            }
+
+            if (remainder) {
+                sentences.push(remainder);
+            }
+        }
+
+        return sentences;
+    }
+
+    // =========================================================
+    // HÀNG ĐỢI PHÁT ÂM THANH THEO TỪNG CÂU (Auto-Speak + Replay)
+    // =========================================================
+    class SentenceAudioQueue {
+        constructor() {
+            this.sessionId = 0;
+            this.queue = [];
+            this.isPlaying = false;
+            this.currentAudio = null;
+            this.currentAudioUrl = null;
+            this.activeButton = null;
+            this.abortController = null;
+            this.isAutoSpeak = false;
+        }
+
+        startSession(button = null, { autoSpeak = false } = {}) {
+            this.stop();
+            this.sessionId += 1;
+            this.abortController = new AbortController();
+            this.activeButton = button;
+            this.isAutoSpeak = autoSpeak;
+            this._setButtonState(button, "loading");
+            return this.sessionId;
+        }
+
+        stop() {
+            this.sessionId += 1;
+            this.queue = [];
+            this.isPlaying = false;
+
+            if (this.abortController) {
+                this.abortController.abort();
+                this.abortController = null;
+            }
+
+            if (this.currentAudio) {
+                this.currentAudio.onended = null;
+                this.currentAudio.onerror = null;
+                this.currentAudio.pause();
+                this.currentAudio.currentTime = 0;
+                this.currentAudio = null;
+            }
+
+            if (this.currentAudioUrl) {
+                URL.revokeObjectURL(this.currentAudioUrl);
+                this.currentAudioUrl = null;
+            }
+
+            if (this.activeButton) {
+                this._setButtonState(this.activeButton, "idle");
+                this.activeButton = null;
+            }
+        }
+
+        isActiveForButton(button) {
+            return Boolean(button && this.activeButton === button && (this.isPlaying || this.queue.length > 0));
+        }
+
+        enqueue(text, languageCode, sessionId) {
+            if (sessionId !== this.sessionId) return;
+            const cleaned = (text || "").trim();
+            if (!cleaned) return;
+
+            const item = {
+                text: cleaned,
+                languageCode,
+                fetchPromise: null
+            };
+            this.queue.push(item);
+
+            // Prefetch ngay câu hiện tại + 1 câu kế tiếp để phát nối tiếp không trễ
+            this._prefetchAhead(sessionId);
+
+            if (!this.isPlaying) {
+                this._drain(sessionId);
+            }
+        }
+
+        finishEnqueue(sessionId) {
+            if (sessionId !== this.sessionId) return;
+            if (!this.isPlaying && this.queue.length === 0 && this.activeButton) {
+                this._setButtonState(this.activeButton, "idle");
+                this.activeButton = null;
+            }
+        }
+
+        _prefetchAhead(sessionId) {
+            if (sessionId !== this.sessionId) return;
+            const limit = Math.min(2, this.queue.length);
+            for (let i = 0; i < limit; i++) {
+                const item = this.queue[i];
+                if (!item.fetchPromise) {
+                    item.fetchPromise = this._fetchTtsBlob(item.text, item.languageCode, sessionId);
+                }
+            }
+        }
+
+        async _fetchTtsBlob(text, languageCode, sessionId) {
+            const signal = this.abortController?.signal;
+            const response = await fetch("/api/robot/tts", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: text,
+                    language: languageCode
+                }),
+                signal
+            });
+
+            if (sessionId !== this.sessionId) {
+                return null;
+            }
+
+            // 204 No Content: câu chỉ có emoji / dấu câu, bỏ qua êm
+            if (response.status === 204) {
+                return null;
+            }
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`TTS lỗi ${response.status}: ${errorText}`);
+            }
+
+            const blob = await response.blob();
+            if (!blob || blob.size === 0) {
+                return null;
+            }
+            return blob;
+        }
+
+        async _drain(sessionId) {
+            if (this.isPlaying || sessionId !== this.sessionId) return;
+            this.isPlaying = true;
+
+            try {
+                while (this.queue.length > 0 && sessionId === this.sessionId) {
+                    this._prefetchAhead(sessionId);
+                    const item = this.queue[0];
+
+                    let blob = null;
+                    try {
+                        blob = await item.fetchPromise;
+                    } catch (err) {
+                        if (err.name === "AbortError" || sessionId !== this.sessionId) {
+                            return;
+                        }
+                        console.error("Lỗi gọi TTS cho câu:", item.text, err);
+                        if (!this.isAutoSpeak) {
+                            alert("Không thể phát giọng nói. Hãy kiểm tra AI Gateway FastAPI!");
+                            this.stop();
+                            return;
+                        }
+                        this.queue.shift();
+                        continue;
+                    }
+
+                    // Xóa khỏi queue và kích hoạt prefetch câu tiếp theo trước khi phát
+                    this.queue.shift();
+                    this._prefetchAhead(sessionId);
+
+                    if (!blob || sessionId !== this.sessionId) {
+                        continue;
+                    }
+
+                    this._setButtonState(this.activeButton, "playing");
+                    await this._playBlob(blob, sessionId);
+                }
+            } finally {
+                if (sessionId === this.sessionId) {
+                    this.isPlaying = false;
+                    if (this.queue.length === 0 && this.activeButton) {
+                        this._setButtonState(this.activeButton, "idle");
+                    }
+                }
+            }
+        }
+
+        _playBlob(blob, sessionId) {
+            return new Promise((resolve) => {
+                if (sessionId !== this.sessionId) {
+                    resolve();
+                    return;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const audio = new Audio(url);
+                this.currentAudioUrl = url;
+                this.currentAudio = audio;
+
+                const cleanup = () => {
+                    if (this.currentAudio === audio) {
+                        this.currentAudio = null;
+                    }
+                    if (this.currentAudioUrl === url) {
+                        URL.revokeObjectURL(url);
+                        this.currentAudioUrl = null;
+                    } else {
+                        URL.revokeObjectURL(url);
+                    }
+                    resolve();
+                };
+
+                audio.onended = cleanup;
+                audio.onerror = () => {
+                    console.error("Lỗi phát audio WAV");
+                    cleanup();
+                };
+
+                audio.play().catch((err) => {
+                    console.warn("Trình duyệt chặn autoplay hoặc lỗi phát audio:", err);
+                    cleanup();
+                });
+            });
+        }
+
+        _setButtonState(button, state) {
+            if (!button) return;
+            if (state === "loading") {
+                button.innerHTML = `<i class="bi bi-hourglass-split"></i>`;
+                button.title = "Đang tổng hợp giọng nói... (bấm để dừng)";
+            } else if (state === "playing") {
+                button.innerHTML = `<i class="bi bi-stop-circle"></i>`;
+                button.title = "Đang phát — bấm để dừng";
+            } else {
+                button.innerHTML = `<i class="bi bi-volume-up"></i>`;
+                button.title = "Nghe lại từng câu";
+            }
+        }
+    }
+
+    const audioQueue = new SentenceAudioQueue();
+    window.stopRoboMateAudio = () => audioQueue.stop();
+
+    // Nghe lại toàn bộ tin nhắn theo từng câu khi người dùng bấm nút loa
+    function speakMessageBySentences(text, responseLanguage, button) {
+        if (audioQueue.isActiveForButton(button)) {
+            audioQueue.stop();
+            return;
+        }
+
+        const sentences = splitIntoSentences(text);
+        if (sentences.length === 0) return;
+
+        const langCode = getTtsLanguageCode(responseLanguage);
+        const sessionId = audioQueue.startSession(button, { autoSpeak: false });
+
+        for (const sentence of sentences) {
+            audioQueue.enqueue(sentence, langCode, sessionId);
+        }
+        audioQueue.finishEnqueue(sessionId);
+    }
+
+    // =========================================================
+    // CONVERSATION & HISTORY
+    // =========================================================
+    let conversationId = pageConversationId
+        ? Number(pageConversationId)
+        : localStorage.getItem("conversationId");
 
     async function loadChatHistory() {
-
         if (conversationId === null) return;
 
         try {
-
             const response = await fetch(
                 `/api/robot/chat/history?conversationId=${conversationId}`
             );
@@ -67,190 +434,28 @@ document.querySelectorAll(".language-option").forEach(option => {
 
             const data = await response.json();
 
-            // chatDisplay.innerHTML = "";
-
             data.forEach(item => {
-
                 addMessage(item.question, "user");
-
-                addMessage(item.answer, "robot");
-
+                addMessage(item.answer, "robot", selectedResponseLanguage);
             });
 
             scrollToBottom();
-
         } catch (error) {
-
             console.error("Lỗi tải lịch sử:", error);
-
         }
     }
 
-   let conversationId = pageConversationId
-    ? Number(pageConversationId)
-    : localStorage.getItem("conversationId");
-
-    // CREATE CONVERSATION
-async function createConversation() {
-
-    // Nếu đã có Conversation ID
-    if (conversationId !== null) {
-
-        conversationId = Number(conversationId);
-
-        // Đồng bộ ID vào LocalStorage
-        localStorage.setItem(
-            "conversationId",
-            conversationId
-        );
-
-        console.log("Sử dụng phiên:", conversationId);
-
-        return;
-    }
-
-    // Nếu chưa có ID thì tạo Conversation mới
-    try {
-
-        const response = await fetch(
-            "/robot/chat/createConver",
-            {
-                method: "POST"
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        const data = await response.json();
-
-        conversationId = data.conversationId;
-
-        localStorage.setItem(
-            "conversationId",
-            conversationId
-        );
-
-        console.log("Tạo phiên mới:", conversationId);
-
-    } catch (error) {
-
-        console.error("Lỗi tạo Conversation:", error);
-
-        addMessage(
-            "Không thể tạo phiên trò chuyện!",
-            "robot"
-        );
-    }
-}
-
-    // NEW CONVERSATION
-
-    async function startNewConversation() {
-
-        localStorage.removeItem("conversationId");
-
-        conversationId = null;
-
-        sendButton.disabled = true;
-
-        try {
-
-            await createConversation();
-
-          chatDisplay.innerHTML = `
-    <div class="chat-welcome" id="chatWelcome">
-
-        <div class="welcome-avatar">
-            <i class="bi bi-robot"></i>
-        </div>
-
-        <h3>Xin chào! Tôi là RoboMate 👋</h3>
-
-        <p>
-            Tôi có thể giúp bạn luyện tập tiếng Việt,
-            English, 日本語 và 한국어...
-        </p>
-
-        <span class="welcome-hint">
-            Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
-        </span>
-
-    </div>
-`;
-
-        } catch (error) {
-
-            console.error("Lỗi tạo phiên mới:", error);
-
-        } finally {
-
-            sendButton.disabled = conversationId === null;
-
-        }
-    }
-
-    // INITIALIZATION
-
-    sendButton.disabled = true;
-
-    await createConversation();
-
-    await loadChatHistory();
-
-    sendButton.disabled = conversationId === null;
-
-    // Sự kiện New Conversation
-    if (btnNewConser) {
-
-        btnNewConser.addEventListener("click", function (event) {
-
-            event.preventDefault();
-
-            startNewConversation();
-
-        });
-    }
-
-    // SEND MESSAGE
-
-    chatForm.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        const message = chatInput.value.trim();
-
-        if (!message || conversationId === null || sendButton.disabled) {
+    async function createConversation() {
+        if (conversationId !== null) {
+            conversationId = Number(conversationId);
+            localStorage.setItem("conversationId", conversationId);
+            console.log("Sử dụng phiên:", conversationId);
             return;
         }
 
-        const formData = new FormData(chatForm);
-
-        // Thêm Conversation ID vào dữ liệu gửi đi
-        formData.append("conversationId", conversationId);
-        // Ngôn ngữ RoboMate phải trả lời
-        formData.append("responseLanguage", selectedResponseLanguage);
-
-        // Hiển thị tin nhắn người dùng
-        addMessage(message, "user");
-
-        chatInput.value = "";
-
-        // Hiệu ứng đang gửi
-        setSendingState(true);
-
-        // Robot bắt đầu suy nghĩ
-        showTypingIndicator();
-
         try {
-
-            const response = await fetch("/api/robot/chat", {
-
-                method: "POST",
-
-                body: formData
-
+            const response = await fetch("/robot/chat/createConver", {
+                method: "POST"
             });
 
             if (!response.ok) {
@@ -258,233 +463,313 @@ async function createConversation() {
             }
 
             const data = await response.json();
+            conversationId = data.conversationId;
+            localStorage.setItem("conversationId", conversationId);
+            console.log("Tạo phiên mới:", conversationId);
+        } catch (error) {
+            console.error("Lỗi tạo Conversation:", error);
+            addMessage("Không thể tạo phiên trò chuyện!", "robot");
+        }
+    }
 
-            removeTypingIndicator();
+    async function startNewConversation() {
+        audioQueue.stop();
+        localStorage.removeItem("conversationId");
+        conversationId = null;
+        sendButton.disabled = true;
 
-            if (data.status === "success") {
+        try {
+            await createConversation();
 
-                // Hiển thị câu trả lời của Qwen3
-                addMessage(data.answer, "robot");
+            chatDisplay.innerHTML = `
+    <div class="chat-welcome" id="chatWelcome">
+        <div class="welcome-avatar">
+            <i class="bi bi-robot"></i>
+        </div>
+        <h3>Xin chào! Tôi là RoboMate 👋</h3>
+        <p>
+            Tôi có thể giúp bạn luyện tập tiếng Việt,
+            English, 日本語 và 한국어...
+        </p>
+        <span class="welcome-hint">
+            Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
+        </span>
+    </div>
+`;
+        } catch (error) {
+            console.error("Lỗi tạo phiên mới:", error);
+        } finally {
+            sendButton.disabled = conversationId === null;
+        }
+    }
 
-            } else {
+    // INITIALIZATION
+    sendButton.disabled = true;
+    await createConversation();
+    await loadChatHistory();
+    sendButton.disabled = conversationId === null;
 
-                throw new Error("API trả về lỗi");
+    if (btnNewConser) {
+        btnNewConser.addEventListener("click", function (event) {
+            event.preventDefault();
+            startNewConversation();
+        });
+    }
 
+    // =========================================================
+    // PARSE SSE STREAM (fetch + ReadableStream)
+    // =========================================================
+    async function consumeSseStream(response, handlers) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        const dispatchRawEvent = (rawBlock) => {
+            const lines = rawBlock.split(/\r?\n/);
+            let eventName = "message";
+            const dataLines = [];
+
+            for (const line of lines) {
+                if (!line || line.startsWith(":")) continue;
+                if (line.startsWith("event:")) {
+                    eventName = line.slice(6).trim();
+                } else if (line.startsWith("data:")) {
+                    dataLines.push(line.slice(5).trimStart());
+                }
+            }
+
+            if (dataLines.length === 0) return;
+
+            const rawData = dataLines.join("\n");
+            let parsed = rawData;
+            try {
+                parsed = JSON.parse(rawData);
+            } catch (_) {
+                // Giữ nguyên chuỗi nếu không phải JSON
+            }
+
+            if (handlers[eventName]) {
+                handlers[eventName](parsed);
+            }
+        };
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const blocks = buffer.split(/\r?\n\r?\n/);
+            buffer = blocks.pop() || "";
+
+            for (const block of blocks) {
+                if (block.trim()) {
+                    dispatchRawEvent(block);
+                }
+            }
+        }
+
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+            dispatchRawEvent(buffer);
+        }
+    }
+
+    // =========================================================
+    // SEND MESSAGE (Streaming text + Auto-Speak từng câu)
+    // =========================================================
+    chatForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const message = chatInput.value.trim();
+        if (!message || conversationId === null || sendButton.disabled) {
+            return;
+        }
+
+        // Ngắt âm thanh đang phát trước đó (nếu có)
+        audioQueue.stop();
+
+        const currentResponseLang = selectedResponseLanguage;
+        const ttsLangCode = getTtsLanguageCode(currentResponseLang);
+
+        const formData = new FormData(chatForm);
+        formData.append("conversationId", conversationId);
+        formData.append("responseLanguage", currentResponseLang);
+
+        addMessage(message, "user");
+        chatInput.value = "";
+
+        setSendingState(true);
+        showTypingIndicator();
+
+        let streamBubble = null;
+        let streamAudioSession = null;
+        let receivedAnyToken = false;
+
+        const ensureStreamBubble = () => {
+            if (!streamBubble) {
+                removeTypingIndicator();
+                streamBubble = createRobotMessageBubble("", currentResponseLang);
+                streamAudioSession = audioQueue.startSession(
+                    streamBubble.speakButton,
+                    { autoSpeak: true }
+                );
+            }
+            return streamBubble;
+        };
+
+        try {
+            const response = await fetch("/api/robot/chat/stream", {
+                method: "POST",
+                headers: {
+                    "Accept": "text/event-stream"
+                },
+                body: formData
+            });
+
+            if (!response.ok || !response.body) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            await consumeSseStream(response, {
+                token: (payload) => {
+                    const tokenText = typeof payload === "string" ? payload : (payload?.token || "");
+                    if (!tokenText) return;
+
+                    receivedAnyToken = true;
+                    const bubble = ensureStreamBubble();
+                    bubble.appendText(tokenText);
+                    scrollToBottom();
+                },
+                sentence: (payload) => {
+                    const sentenceText = typeof payload === "string" ? payload : (payload?.text || "");
+                    if (!sentenceText) return;
+
+                    ensureStreamBubble();
+                    audioQueue.enqueue(sentenceText, ttsLangCode, streamAudioSession);
+                },
+                done: (payload) => {
+                    const fullAnswer = payload?.answer;
+                    if (fullAnswer) {
+                        const bubble = ensureStreamBubble();
+                        bubble.setText(fullAnswer);
+                    }
+                    if (streamAudioSession !== null) {
+                        audioQueue.finishEnqueue(streamAudioSession);
+                    }
+                },
+                error: (payload) => {
+                    const msg = payload?.message || "Lỗi streaming từ Robot!";
+                    throw new Error(msg);
+                }
+            });
+
+            if (!receivedAnyToken) {
+                removeTypingIndicator();
             }
 
         } catch (error) {
-
             removeTypingIndicator();
+            audioQueue.stop();
+            console.error("Lỗi gửi tin nhắn streaming:", error);
 
-            console.error("Lỗi gửi tin nhắn:", error);
-
-            addMessage(
-                "Không thể kết nối đến Robot!",
-                "robot"
-            );
-
+            if (!receivedAnyToken) {
+                addMessage("Không thể kết nối đến Robot!", "robot", currentResponseLang);
+            }
         } finally {
-
             setSendingState(false);
-
             chatInput.focus();
-
         }
-
     });
-let currentAudio = null;
-let currentAudioUrl = null;
 
-
-async function speakText(text, button) {
-
-    try {
-
-        // Dừng âm thanh cũ
-        if (currentAudio) {
-            currentAudio.pause();
-            currentAudio.currentTime = 0;
-        }
-
-        if (currentAudioUrl) {
-            URL.revokeObjectURL(currentAudioUrl);
-            currentAudioUrl = null;
-        }
-
-        button.disabled = true;
-        button.innerHTML = `
-            <i class="bi bi-hourglass-split"></i>
-        `;
-
-        // Lấy ngôn ngữ trả lời từ localStorage
-        const responseLanguage =
-            localStorage.getItem("responseLanguage") || "English";
-
-        // Chuyển tên ngôn ngữ thành mã Supertonic
-        const languageMap = {
-            Vietnamese: "vi",
-            Korean: "ko",
-            English: "en",
-            Japanese: "ja"
-        };
-
-        const languageCode =
-            languageMap[responseLanguage] || "en";
-
-        console.log("========== TTS REQUEST ==========");
-        console.log("Text:", text);
-        console.log("Language:", responseLanguage);
-        console.log("Language code:", languageCode);
-
-        // Gửi JSON đến Spring Boot
-        const response = await fetch("/api/robot/tts", {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                text: text,
-                language: languageCode
-            })
-        });
-
-        // Kiểm tra phản hồi
-        if (!response.ok) {
-
-            const errorText = await response.text();
-
-            console.error("TTS Server Error:", {
-                status: response.status,
-                message: errorText
-            });
-
-            throw new Error(
-                `TTS lỗi ${response.status}: ${errorText}`
-            );
-        }
-
-        // Nhận dữ liệu WAV
-        const audioBlob = await response.blob();
-
-        console.log("Audio type:", audioBlob.type);
-        console.log("Audio size:", audioBlob.size);
-
-        if (audioBlob.size === 0) {
-            throw new Error("File âm thanh rỗng!");
-        }
-
-        // Tạo URL âm thanh
-        currentAudioUrl = URL.createObjectURL(audioBlob);
-
-        currentAudio = new Audio(currentAudioUrl);
-
-        // Khi phát xong
-        currentAudio.onended = () => {
-
-            URL.revokeObjectURL(currentAudioUrl);
-
-            currentAudioUrl = null;
-            currentAudio = null;
-        };
-
-        await currentAudio.play();
-
-    } catch (error) {
-
-        console.error("Lỗi TTS:", error);
-
-        alert(
-            "Không thể phát giọng nói. Hãy kiểm tra TTS Server!"
-        );
-
-    } finally {
-
-        button.disabled = false;
-
-        button.innerHTML = `
-            <i class="bi bi-volume-up"></i>
-        `;
-    }
-}
-
+    // =========================================================
     // DISPLAY MESSAGE
- 
-
-    
-function addMessage(message, sender) {
-
-    if (message === null || message === undefined || message === "") {
-        return;
-    }
-
-    const wrapper = document.createElement("div");
-    const label = document.createElement("span");
-    const bubble = document.createElement("div");
-    const paragraph = document.createElement("p");
-
-    if (sender === "user") {
-
-        wrapper.className = "chat-message user-message";
-
-        label.textContent = "Bạn";
-
-        bubble.className = "chat-bubble chat-bubble-user";
-
-    } else {
+    // =========================================================
+    function createRobotMessageBubble(initialText, responseLanguage) {
+        const wrapper = document.createElement("div");
+        const label = document.createElement("span");
+        const bubble = document.createElement("div");
+        const paragraph = document.createElement("p");
 
         wrapper.className = "chat-message robot-message";
-
+        label.className = "message-sender";
         label.textContent = "RoboMate";
-
         bubble.className = "chat-bubble chat-bubble-robot";
 
-    }
+        const msgLang = responseLanguage || selectedResponseLanguage || "English";
+        bubble.dataset.language = msgLang;
+        bubble.dataset.messageText = initialText || "";
 
-    label.className = "message-sender";
-
-    // Hiển thị nội dung tin nhắn
-    paragraph.textContent = message;
-
-    bubble.appendChild(paragraph);
-
-    // Chỉ tạo nút loa cho tin nhắn của RoboMate
-    if (sender === "robot") {
+        paragraph.textContent = initialText || "";
+        bubble.appendChild(paragraph);
 
         const speakButton = document.createElement("button");
-
         speakButton.type = "button";
         speakButton.className = "btn-speak";
-        speakButton.title = "Nghe câu trả lời";
+        speakButton.title = "Nghe lại từng câu";
+        speakButton.innerHTML = `<i class="bi bi-volume-up"></i>`;
 
-        speakButton.innerHTML = `
-            <i class="bi bi-volume-up"></i>
-        `;
-
-        // Khi nhấn nút loa, gọi hàm TTS
         speakButton.addEventListener("click", () => {
-            speakText(message, speakButton);
+            const textToSpeak = bubble.dataset.messageText || paragraph.textContent || "";
+            const langToSpeak = bubble.dataset.language || localStorage.getItem("responseLanguage") || "English";
+            speakMessageBySentences(textToSpeak, langToSpeak, speakButton);
         });
 
-        // Thêm nút loa vào khung tin nhắn robot
         bubble.appendChild(speakButton);
+        wrapper.appendChild(label);
+        wrapper.appendChild(bubble);
+        chatDisplay.appendChild(wrapper);
+
+        return {
+            wrapper,
+            bubble,
+            paragraph,
+            speakButton,
+            appendText(chunk) {
+                bubble.dataset.messageText += chunk;
+                paragraph.textContent = bubble.dataset.messageText;
+            },
+            setText(fullText) {
+                bubble.dataset.messageText = fullText;
+                paragraph.textContent = fullText;
+            }
+        };
     }
 
-    wrapper.appendChild(label);
-    wrapper.appendChild(bubble);
+    function addMessage(message, sender, responseLanguage) {
+        if (message === null || message === undefined || message === "") {
+            return;
+        }
 
-    chatDisplay.appendChild(wrapper);
+        if (sender === "robot") {
+            createRobotMessageBubble(message, responseLanguage);
+            scrollToBottom();
+            return;
+        }
 
-    scrollToBottom();
-}
+        const wrapper = document.createElement("div");
+        const label = document.createElement("span");
+        const bubble = document.createElement("div");
+        const paragraph = document.createElement("p");
 
- // HIỆU ỨNG GIAO DIỆN
+        wrapper.className = "chat-message user-message";
+        label.className = "message-sender";
+        label.textContent = "Bạn";
+        bubble.className = "chat-bubble chat-bubble-user";
+        paragraph.textContent = message;
 
-    // Lưu HTML ban đầu của nút gửi
+        bubble.appendChild(paragraph);
+        wrapper.appendChild(label);
+        wrapper.appendChild(bubble);
+        chatDisplay.appendChild(wrapper);
+
+        scrollToBottom();
+    }
+
+    // =========================================================
+    // HIỆU ỨNG GIAO DIỆN
+    // =========================================================
     const originalSendButton = sendButton.innerHTML;
 
-    // Tự động cuộn xuống cuối
     function scrollToBottom() {
         requestAnimationFrame(() => {
             chatDisplay.scrollTo({
@@ -494,37 +779,27 @@ function addMessage(message, sender) {
         });
     }
 
-    // Hiệu ứng nút gửi
     function setSendingState(isSending) {
-
         sendButton.disabled = isSending;
 
         if (isSending) {
-
             sendButton.innerHTML = `
                 <span class="spinner-border spinner-border-sm"
                       role="status"
                       aria-hidden="true"></span>
                 <span>Đang gửi...</span>
             `;
-
             sendButton.classList.add("sending");
-
         } else {
-
             sendButton.innerHTML = originalSendButton;
             sendButton.classList.remove("sending");
-
         }
     }
 
-    // Robot đang suy nghĩ
     function showTypingIndicator() {
-
         removeTypingIndicator();
 
         const wrapper = document.createElement("div");
-
         wrapper.className = "chat-message robot-message typing-message";
         wrapper.id = "robotTypingIndicator";
 
@@ -534,16 +809,12 @@ function addMessage(message, sender) {
             </div>
 
             <div class="robot-message-content">
-
                 <span class="message-sender">
                     RoboMate
-                    <span class="thinking-text">
-                        đang suy nghĩ
-                    </span>
+                    <span class="thinking-text">đang suy nghĩ</span>
                 </span>
 
                 <div class="typing-bubble">
-
                     <div class="typing-dots">
                         <span></span>
                         <span></span>
@@ -553,32 +824,21 @@ function addMessage(message, sender) {
                     <span class="typing-caption">
                         Đang xử lý câu hỏi của bạn...
                     </span>
-
                 </div>
-
             </div>
         `;
 
         chatDisplay.appendChild(wrapper);
-
         scrollToBottom();
     }
 
-    // Xóa hiệu ứng suy nghĩ
     function removeTypingIndicator() {
-
-        const indicator = document.getElementById(
-            "robotTypingIndicator"
-        );
-
+        const indicator = document.getElementById("robotTypingIndicator");
         if (indicator) {
-
             indicator.classList.add("typing-exit");
-
             setTimeout(() => {
                 indicator.remove();
             }, 150);
-
         }
     }
 });

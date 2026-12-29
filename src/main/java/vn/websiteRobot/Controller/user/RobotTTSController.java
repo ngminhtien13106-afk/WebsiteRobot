@@ -1,4 +1,3 @@
-
 package vn.websiteRobot.Controller.user;
 
 import vn.websiteRobot.Domain.DTO.TTSRequest;
@@ -25,6 +24,10 @@ public class RobotTTSController {
         byte[] audio = ttsService.generateSpeech(
                 request.getText(),
                 request.getLanguage());
+
+        if (audio == null || audio.length == 0) {
+            return ResponseEntity.noContent().build();
+        }
 
         return ResponseEntity.ok()
                 .header(

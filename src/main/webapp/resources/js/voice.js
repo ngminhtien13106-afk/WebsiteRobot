@@ -17,6 +17,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        // Dừng giọng đọc RoboMate nếu đang nói khi người dùng bấm mic
+        if (typeof window.stopRoboMateAudio === "function") {
+            window.stopRoboMateAudio();
+        }
+
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: true
