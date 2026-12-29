@@ -1,4 +1,6 @@
 
+if (typeof window.jQuery !== "undefined") {
+
 // Ngôn ngữ robot trả lời
 
 
@@ -41,40 +43,6 @@ languageOptions.on('click', function() {
 
 });
   
-// Nhận Diện Ngôn Ngữ Nói
-
-
-const speakLanguageOptions = $('.language-option-speak');
-
-const savedSpeakLanguage =
-    localStorage.getItem('speakLanguage') || 'auto';
-
-window.selectedSpeakLanguage = savedSpeakLanguage;
-
-// Khôi phục trạng thái active
-speakLanguageOptions.each(function () {
-    const option = $(this);
-
-    if (option.data('language') === savedSpeakLanguage) {
-        option.addClass('active');
-    } else {
-        option.removeClass('active');
-    }
-});
-
-// Khi người dùng chọn ngôn ngữ
-speakLanguageOptions.on('click', function () {
-    const selectedLanguage = $(this).data('language');
-
-    localStorage.setItem('speakLanguage', selectedLanguage);
-    window.selectedSpeakLanguage = selectedLanguage;
-
-    speakLanguageOptions.removeClass('active');
-    $(this).addClass('active');
-
-    console.log('Selected speak language:', selectedLanguage);
-});
-
 // active menu
 
 const menuOptions = $('.lp-nav-links');
@@ -92,3 +60,5 @@ const menuOptions = $('.lp-nav-links');
             link.removeClass('is-active');
         }
     });
+
+}

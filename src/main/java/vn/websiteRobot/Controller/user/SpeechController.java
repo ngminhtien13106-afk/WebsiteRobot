@@ -2,6 +2,7 @@ package vn.websiteRobot.Controller.user;
 
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,10 +26,20 @@ public class SpeechController {
       @RequestParam("audio") MultipartFile audioFile,
       @RequestParam(value = "language", defaultValue = "auto") String language) {
 
-    String transcript = whisperService.speechToText(audioFile, language);
+    try {
+      String transcript = whisperService.speechToText(audioFile, language);
 
-    return ResponseEntity.ok(Map.of(
-        "status", "success",
-        "transcript", transcript));
+      return ResponseEntity.ok(Map.of(
+          "status", "success",
+          "transcript", transcript));
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.badRequest().body(Map.of(
+          "status", "error",
+          "message", e.getMessage() != null ? e.getMessage() : "File âm thanh không hợp lệ"));
+    } catch (RuntimeException e) {
+      return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
+          "status", "error",
+          "message", e.getMessage() != null ? e.getMessage() : "Không thể nhận diện giọng nói"));
+    }
   }
 }

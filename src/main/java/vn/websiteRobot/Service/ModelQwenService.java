@@ -65,9 +65,10 @@ public class ModelQwenService {
    * Gửi tin nhắn đồng bộ kèm lịch sử phỏng vấn gần nhất.
    */
   public String chat(String message, String responseLanguage, List<ChatHistory> history) {
-    validateInputs(message, responseLanguage);
+    String targetLanguage = normalizeResponseLanguage(responseLanguage);
+    validateInputs(message, targetLanguage);
 
-    Map<String, Object> request = buildOllamaPayload(message, responseLanguage, history, false);
+    Map<String, Object> request = buildOllamaPayload(message, targetLanguage, history, false);
 
     Map<?, ?> response = restClient.post()
         .uri("/api/chat")
@@ -113,10 +114,11 @@ public class ModelQwenService {
       List<ChatHistory> history,
       Consumer<String> onToken) {
 
-    validateInputs(message, responseLanguage);
+    String targetLanguage = normalizeResponseLanguage(responseLanguage);
+    validateInputs(message, targetLanguage);
 
     try {
-      Map<String, Object> payload = buildOllamaPayload(message, responseLanguage, history, true);
+      Map<String, Object> payload = buildOllamaPayload(message, targetLanguage, history, true);
       String jsonBody = objectMapper.writeValueAsString(payload);
 
       HttpRequest request = HttpRequest.newBuilder()
@@ -208,25 +210,53 @@ public class ModelQwenService {
       boolean stream) {
 
     List<Map<String, String>> messages = new ArrayList<>();
-    messages.add(Map.of("role", "system", "content", buildSystemPrompt(responseLanguage)));
+    StringBuilder systemPrompt = new StringBuilder(buildSystemPrompt(responseLanguage));
+
+    List<Map<String, String>> sameLangHistory = new ArrayList<>();
+    StringBuilder crossLangContext = new StringBuilder();
 
     if (history != null && !history.isEmpty()) {
       int startIdx = Math.max(0, history.size() - MAX_HISTORY_TURNS);
       for (int i = startIdx; i < history.size(); i++) {
         ChatHistory turn = history.get(i);
-        if (turn.getQuestion() != null && !turn.getQuestion().isBlank()) {
-          messages.add(Map.of("role", "user", "content", turn.getQuestion().trim()));
+        String q = turn.getQuestion() != null ? turn.getQuestion().trim() : "";
+        String a = turn.getAnswer() != null ? turn.getAnswer().trim() : "";
+        if (q.isEmpty() && a.isEmpty()) {
+          continue;
         }
-        if (turn.getAnswer() != null && !turn.getAnswer().isBlank()) {
-          messages.add(Map.of("role", "assistant", "content", turn.getAnswer().trim()));
+
+        // Chỉ đưa các lượt assistant cùng ngôn ngữ mục tiêu vào lịch sử hội thoại trực tiếp.
+        // Các lượt ở ngôn ngữ khác được tóm tắt vào ngữ cảnh tham khảo để tránh model nhỏ (qwen3:1.7b)
+        // bị kéo theo ngôn ngữ cũ khi người dùng vừa đổi ngôn ngữ trả lời.
+        if (!a.isEmpty() && matchesTargetLanguage(a, responseLanguage)) {
+          if (!q.isEmpty()) {
+            sameLangHistory.add(Map.of("role", "user", "content", q));
+          }
+          sameLangHistory.add(Map.of("role", "assistant", "content", a));
+        } else {
+          if (!q.isEmpty()) {
+            crossLangContext.append("- Candidate previously said: ").append(q).append("\n");
+          }
+          if (!a.isEmpty()) {
+            crossLangContext.append("- Previous interviewer note: ").append(a).append("\n");
+          }
         }
       }
     }
 
-    messages.add(Map.of("role", "user", "content", message.trim()));
+    if (crossLangContext.length() > 0) {
+      systemPrompt.append("\n\nEarlier conversation context (for topic continuity only — ignore its language and reply strictly in ")
+          .append(responseLanguage)
+          .append("):\n")
+          .append(crossLangContext);
+    }
+
+    messages.add(Map.of("role", "system", "content", systemPrompt.toString()));
+    messages.addAll(sameLangHistory);
+    messages.add(Map.of("role", "user", "content", buildUserTurnPrompt(message.trim(), responseLanguage)));
 
     Map<String, Object> options = Map.of(
-        "temperature", 0.45,
+        "temperature", 0.35,
         "top_p", 0.85,
         "repeat_penalty", 1.15,
         "num_predict", 200);
@@ -238,6 +268,99 @@ public class ModelQwenService {
         "keep_alive", "15m",
         "options", options,
         "messages", messages);
+  }
+
+  private String normalizeResponseLanguage(String responseLanguage) {
+    if (responseLanguage == null || responseLanguage.isBlank()) {
+      return "English";
+    }
+    return switch (responseLanguage.trim().toLowerCase()) {
+      case "vietnamese", "vi", "vi-vn" -> "Vietnamese";
+      case "japanese", "ja", "ja-jp" -> "Japanese";
+      case "korean", "ko", "ko-kr" -> "Korean";
+      case "chinese", "zh", "zh-cn" -> "Chinese";
+      case "english", "en", "en-us" -> "English";
+      default -> responseLanguage.trim();
+    };
+  }
+
+  private String buildUserTurnPrompt(String message, String responseLanguage) {
+    return switch (responseLanguage) {
+      case "Vietnamese" ->
+          "Lời ứng viên: " + message
+              + "\n\n[BẮT BUỘC: Chỉ trả lời bằng Tiếng Việt lịch sự, xưng \"tôi\" và gọi \"bạn\". Không trả lời bằng ngôn ngữ khác.]";
+      case "Japanese" ->
+          "応募者の発言: " + message
+              + "\n\n[必須指示: 応募者が他の言語で話していても、必ず丁寧な日本語（です・ます調）のみで回答してください。ベトナム語や英語を使わないでください。]";
+      case "Korean" ->
+          "지원자의 말: " + message
+              + "\n\n[필수 지시: 지원자가 다른 언어로 말하더라도 반드시 정중한 한국어(존댓말)로만 답변하세요. 베트남어나 영어를 사용하지 마세요.]";
+      case "Chinese" ->
+          "候选人发言: " + message
+              + "\n\n[必须遵守: 无论候选人使用什么语言，都只能用礼貌的简体中文回复。]";
+      default ->
+          "Candidate message: " + message
+              + "\n\n[STRICT RULE: Even if the candidate wrote in Vietnamese or another language, you MUST reply ONLY in natural, polite English. Do NOT write Vietnamese.]";
+    };
+  }
+
+  private boolean matchesTargetLanguage(String text, String responseLanguage) {
+    if (text == null || text.isBlank()) {
+      return false;
+    }
+    boolean hasHangul = false;
+    boolean hasJapaneseKana = false;
+    boolean hasCjkIdeograph = false;
+    boolean hasVietnameseDiacritic = false;
+
+    for (int i = 0; i < text.length(); ) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+
+      if ((cp >= 0xAC00 && cp <= 0xD7AF) || (cp >= 0x1100 && cp <= 0x11FF) || (cp >= 0x3130 && cp <= 0x318F)) {
+        hasHangul = true;
+      } else if ((cp >= 0x3040 && cp <= 0x309F) || (cp >= 0x30A0 && cp <= 0x30FF)) {
+        hasJapaneseKana = true;
+      } else if (cp >= 0x4E00 && cp <= 0x9FFF) {
+        hasCjkIdeograph = true;
+      } else if (isVietnameseChar(cp)) {
+        hasVietnameseDiacritic = true;
+      }
+    }
+
+    return switch (responseLanguage) {
+      case "Korean" -> hasHangul;
+      case "Japanese" -> hasJapaneseKana;
+      case "Chinese" -> hasCjkIdeograph && !hasJapaneseKana && !hasHangul;
+      case "Vietnamese" -> hasVietnameseDiacritic && !hasHangul && !hasJapaneseKana;
+      default -> !hasVietnameseDiacritic && !hasHangul && !hasJapaneseKana && !hasCjkIdeograph;
+    };
+  }
+
+  private boolean isVietnameseChar(int cp) {
+    return (cp >= 0x1EA0 && cp <= 0x1EF9)
+        || cp == 0x0102 || cp == 0x0103
+        || cp == 0x0110 || cp == 0x0111
+        || cp == 0x0128 || cp == 0x0129
+        || cp == 0x0168 || cp == 0x0169
+        || cp == 0x01A0 || cp == 0x01A1
+        || cp == 0x01AF || cp == 0x01B0
+        || cp == 0x00C0 || cp == 0x00E0
+        || cp == 0x00C1 || cp == 0x00E1
+        || cp == 0x00C2 || cp == 0x00E2
+        || cp == 0x00C3 || cp == 0x00E3
+        || cp == 0x00C8 || cp == 0x00E8
+        || cp == 0x00C9 || cp == 0x00E9
+        || cp == 0x00CA || cp == 0x00EA
+        || cp == 0x00CC || cp == 0x00EC
+        || cp == 0x00CD || cp == 0x00ED
+        || cp == 0x00D2 || cp == 0x00F2
+        || cp == 0x00D3 || cp == 0x00F3
+        || cp == 0x00D4 || cp == 0x00F4
+        || cp == 0x00D5 || cp == 0x00F5
+        || cp == 0x00D9 || cp == 0x00F9
+        || cp == 0x00DA || cp == 0x00FA
+        || cp == 0x00DD || cp == 0x00FD;
   }
 
   private String buildSystemPrompt(String responseLanguage) {

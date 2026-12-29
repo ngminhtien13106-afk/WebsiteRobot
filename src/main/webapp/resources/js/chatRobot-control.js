@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         return;
     }
 
-    // Ngôn ngữ RoboMate sẽ sử dụng để trả lời
+    // Ngôn ngữ RoboMate sẽ sử dụng để trả lời (đồng bộ với .language-option[data-language])
     let selectedResponseLanguage =
         localStorage.getItem("responseLanguage") || "English";
 
@@ -30,20 +30,24 @@ document.addEventListener("DOMContentLoaded", async function () {
         return LANGUAGE_TO_TTS_CODE[responseLanguage] || "en";
     }
 
+    function syncActiveResponseLanguageUI(lang) {
+        document.querySelectorAll(".language-option").forEach(item => {
+            item.classList.toggle("active", item.dataset.language === lang);
+        });
+    }
+
+    syncActiveResponseLanguageUI(selectedResponseLanguage);
+
     // LANGUAGE SELECTION
     document.querySelectorAll(".language-option").forEach(option => {
         option.addEventListener("click", function (event) {
             event.preventDefault();
 
-            selectedResponseLanguage = this.dataset.language;
+            selectedResponseLanguage = this.dataset.language || "English";
             localStorage.setItem("responseLanguage", selectedResponseLanguage);
+            syncActiveResponseLanguageUI(selectedResponseLanguage);
 
             console.log("Ngôn ngữ trả lời:", selectedResponseLanguage);
-
-            document.querySelectorAll(".language-option")
-                .forEach(item => item.classList.remove("active"));
-
-            this.classList.add("active");
         });
     });
 
@@ -475,6 +479,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function startNewConversation() {
         audioQueue.stop();
+        if (typeof window.stopVoiceRecording === "function") {
+            window.stopVoiceRecording();
+        }
         localStorage.removeItem("conversationId");
         conversationId = null;
         sendButton.disabled = true;
@@ -586,8 +593,19 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
-        // Ngắt âm thanh đang phát trước đó (nếu có)
+        // Ngắt âm thanh đang phát và dừng ghi âm (nếu có)
         audioQueue.stop();
+        if (typeof window.stopVoiceRecording === "function") {
+            window.stopVoiceRecording();
+        }
+
+        // Đọc lại ngôn ngữ trả lời mới nhất từ lựa chọn đang active / localStorage
+        const activeOption = document.querySelector(".language-option.active");
+        if (activeOption && activeOption.dataset.language) {
+            selectedResponseLanguage = activeOption.dataset.language;
+        } else {
+            selectedResponseLanguage = localStorage.getItem("responseLanguage") || selectedResponseLanguage || "English";
+        }
 
         const currentResponseLang = selectedResponseLanguage;
         const ttsLangCode = getTtsLanguageCode(currentResponseLang);
