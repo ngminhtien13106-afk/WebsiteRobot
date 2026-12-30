@@ -3,6 +3,8 @@ package vn.websiteRobot.Domain.DTO.interview;
 import java.util.List;
 import java.util.Map;
 
+import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProfileDto;
+
 public final class InterviewDtos {
 
   private InterviewDtos() {
@@ -15,7 +17,8 @@ public final class InterviewDtos {
       String personality,
       Double speechRate,
       Boolean bilingualMode,
-      String jdSummary) {
+      String jdSummary,
+      CvProfileDto cvProfile) {
   }
 
   public record SubmitAnswerRequest(
@@ -62,7 +65,8 @@ public final class InterviewDtos {
       String vietnameseTranslation,
       List<String> hints,
       SpeechMetricsDto metrics,
-      String modelUsed) {
+      String modelUsed,
+      String cvFocusProject) {
   }
 
   public record StarScoresDto(

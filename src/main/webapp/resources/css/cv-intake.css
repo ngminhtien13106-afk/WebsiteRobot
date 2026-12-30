@@ -1,0 +1,606 @@
+/* =========================================================
+   LINGOPREP — CV INTAKE (UPLOAD, CAMERA OCR & SUMMARY CARD)
+   Palette: #F6F6F2 bg / #FFFFFF surface / #15171A ink /
+            #E4E4DF border / #0F766E accent / #C2410C warn
+   Taste Skill: DESIGN_VARIANCE=3, MOTION_INTENSITY=3, VISUAL_DENSITY=6
+========================================================= */
+
+.cv-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cv-field-head .iv-label {
+  margin-bottom: 0;
+}
+
+.cv-trigger-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cv-plus-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--iv-border-strong, #CECEC7);
+  background: var(--iv-surface, #FFFFFF);
+  color: var(--iv-ink, #15171A);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cv-plus-btn:hover,
+.cv-plus-btn[aria-expanded="true"] {
+  background: var(--iv-accent-soft, #EDF7F5);
+  border-color: var(--iv-accent, #0F766E);
+  color: var(--iv-accent, #0F766E);
+}
+
+.cv-plus-btn:focus-visible,
+.cv-popover-item:focus-visible,
+.cv-chip-btn:focus-visible,
+.cv-link-action:focus-visible,
+.cv-modal-close:focus-visible {
+  outline: 2px solid var(--iv-accent, #0F766E);
+  outline-offset: 2px;
+}
+
+/* Popover menu (2 choices) */
+.cv-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 80;
+  width: 264px;
+  max-width: calc(100vw - 40px);
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface, #FFFFFF);
+  box-shadow: 0 10px 28px rgba(21, 23, 26, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: cvPopoverIn 0.14s ease both;
+}
+
+@keyframes cvPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cv-popover-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--iv-ink, #15171A);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cv-popover-item:hover {
+  background: var(--iv-accent-soft, #EDF7F5);
+  border-color: var(--iv-accent-border, #BFE3DD);
+}
+
+.cv-popover-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+  color: var(--iv-accent, #0F766E);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.cv-popover-item:hover .cv-popover-icon {
+  background: var(--iv-surface, #FFFFFF);
+  border-color: var(--iv-accent-border, #BFE3DD);
+}
+
+.cv-popover-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cv-popover-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--iv-ink, #15171A);
+}
+
+.cv-popover-copy small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--iv-ink-muted, #687078);
+}
+
+/* Hidden inputs */
+.cv-sr-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* File chip, OCR/extract progress & error feedback */
+.cv-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cv-file-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--iv-accent-border, #BFE3DD);
+  background: var(--iv-accent-soft, #EDF7F5);
+  color: var(--iv-ink, #15171A);
+  font-size: 13px;
+}
+
+.cv-file-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cv-file-chip-main i {
+  color: var(--iv-accent, #0F766E);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.cv-file-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-file-chip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cv-chip-btn {
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface, #FFFFFF);
+  color: var(--iv-ink-sec, #484E56);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.cv-chip-btn:hover {
+  border-color: var(--iv-accent, #0F766E);
+  color: var(--iv-accent, #0F766E);
+}
+
+.cv-chip-btn--remove:hover {
+  border-color: var(--iv-warn, #C2410C);
+  color: var(--iv-warn, #C2410C);
+}
+
+.cv-progress-box {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cv-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--iv-ink-sec, #484E56);
+}
+
+.cv-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--iv-border, #E4E4DF);
+  overflow: hidden;
+}
+
+.cv-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--iv-accent, #0F766E);
+  transition: width 0.2s ease;
+}
+
+.cv-progress-fill.is-indeterminate {
+  width: 38%;
+  animation: cvSlideBar 1.15s ease-in-out infinite;
+}
+
+@keyframes cvSlideBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.cv-error-banner {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--iv-warn-border, #F5CDB8);
+  background: var(--iv-warn-soft, #FFF4ED);
+  color: var(--iv-warn, #C2410C);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Compact Summary Card below #ivJdInput */
+.cv-summary-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cv-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cv-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--iv-accent, #0F766E);
+}
+
+.cv-summary-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cv-link-action {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--iv-ink-sec, #484E56);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cv-link-action:hover {
+  color: var(--iv-accent, #0F766E);
+}
+
+.cv-link-action--danger:hover {
+  color: var(--iv-warn, #C2410C);
+}
+
+.cv-summary-section-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--iv-ink-muted, #687078);
+  margin-bottom: 5px;
+}
+
+.cv-skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cv-skill-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface, #FFFFFF);
+  color: var(--iv-ink, #15171A);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cv-project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cv-project-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--iv-ink, #15171A);
+}
+
+.cv-project-item strong {
+  font-weight: 600;
+}
+
+.cv-project-tech {
+  font-size: 12px;
+  color: var(--iv-ink-muted, #687078);
+}
+
+/* =========================================================
+   CAMERA CAPTURE MODAL
+========================================================= */
+.cv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(21, 23, 26, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cv-modal {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 14px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface, #FFFFFF);
+  color: var(--iv-ink, #15171A);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--iv-border, #E4E4DF);
+}
+
+.cv-modal-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cv-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+  color: var(--iv-ink, #15171A);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.cv-modal-close:hover {
+  border-color: var(--iv-accent, #0F766E);
+  color: var(--iv-accent, #0F766E);
+}
+
+.cv-modal-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cv-camera-hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--iv-ink-sec, #484E56);
+}
+
+.cv-camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #15171A;
+  overflow: hidden;
+  border: 1px solid var(--iv-border, #E4E4DF);
+}
+
+.cv-camera-video,
+.cv-camera-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cv-frame-guide {
+  position: absolute;
+  inset: 9% 11%;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(21, 23, 26, 0.34);
+  pointer-events: none;
+}
+
+.cv-frame-guide-label {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(21, 23, 26, 0.72);
+  color: #FFFFFF;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cv-camera-fallback {
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--iv-warn-border, #F5CDB8);
+  background: var(--iv-warn-soft, #FFF4ED);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cv-camera-fallback p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--iv-ink, #15171A);
+}
+
+.cv-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+}
+
+/* =========================================================
+   LIVE INTERVIEW ROOM — CV FOCUS PILL
+========================================================= */
+.cv-focus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--iv-accent-border, #BFE3DD);
+  background: var(--iv-accent-soft, #EDF7F5);
+  color: var(--iv-accent, #0F766E);
+  font-size: 12.5px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   RESPONSIVE (768px & 390px)
+========================================================= */
+@media (max-width: 768px) {
+  .cv-popover {
+    width: 248px;
+  }
+
+  .cv-camera-stage {
+    aspect-ratio: 3 / 4;
+    max-height: 52vh;
+  }
+
+  .cv-modal-footer {
+    justify-content: stretch;
+  }
+
+  .cv-modal-footer button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .cv-field-head {
+    align-items: flex-start;
+  }
+
+  .cv-popover {
+    right: 0;
+    width: min(260px, calc(100vw - 48px));
+  }
+
+  .cv-focus-pill {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-popover,
+  .cv-progress-fill.is-indeterminate {
+    animation: none;
+  }
+}

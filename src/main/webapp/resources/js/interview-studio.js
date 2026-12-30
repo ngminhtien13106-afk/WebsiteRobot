@@ -358,6 +358,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // Room elements
   const progressPill = document.getElementById("ivProgressPill");
   const followUpPill = document.getElementById("ivFollowUpPill");
+  const cvFocusPill = document.getElementById("ivCvFocusPill");
   const timerValue = document.getElementById("ivTimerValue");
   const timerWrap = document.getElementById("ivTimerWrap");
   const liveWpmValue = document.getElementById("ivLiveWpm");
@@ -748,6 +749,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     progressPill.textContent = `Câu ${turn.questionIndex + 1} / ${turn.totalQuestions}`;
     followUpPill.classList.toggle("iv-hidden", !turn.isFollowUp);
+    if (cvFocusPill) {
+      if (turn.cvFocusProject) {
+        cvFocusPill.textContent = `Hỏi xoáy theo CV · Dự án: ${turn.cvFocusProject}`;
+        cvFocusPill.classList.remove("iv-hidden");
+      } else {
+        cvFocusPill.textContent = "";
+        cvFocusPill.classList.add("iv-hidden");
+      }
+    }
     questionTextEl.textContent = turn.robotMessage;
 
     // Phụ đề 2 lớp có kiểm soát: mặc định ẨN bản dịch tiếng Việt
@@ -807,7 +817,8 @@ document.addEventListener("DOMContentLoaded", function () {
           personality: config.personality,
           speechRate: config.speechRate,
           bilingualMode: config.bilingualMode,
-          jdSummary: jdTextarea ? jdTextarea.value.trim() : ""
+          jdSummary: jdTextarea ? jdTextarea.value.trim() : "",
+          cvProfile: window.LingoPrepCvIntake ? window.LingoPrepCvIntake.getCvProfile() : null
         })
       });
 

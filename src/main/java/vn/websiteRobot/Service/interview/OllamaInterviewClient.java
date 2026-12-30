@@ -101,6 +101,28 @@ public class OllamaInterviewClient {
     }
   }
 
+  public JsonNode generateCvSummaryJson(List<Map<String, String>> messages) {
+    Map<String, Object> options = Map.of(
+        "temperature", 0.2,
+        "top_p", 0.85,
+        "num_ctx", 4096,
+        "num_predict", 500);
+
+    String raw = callChat(evaluationModel, messages, options, "json", Duration.ofSeconds(60));
+    String cleaned = stripThinkTags(raw).trim();
+    int firstBrace = cleaned.indexOf('{');
+    int lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+    }
+
+    try {
+      return objectMapper.readTree(cleaned);
+    } catch (IOException e) {
+      throw new RuntimeException("JSON tóm tắt CV không hợp lệ: " + e.getMessage(), e);
+    }
+  }
+
   public String translateToVietnamese(String text, String sourceLanguage) {
     if (text == null || text.isBlank() || "vi-VN".equals(sourceLanguage)) {
       return text == null ? "" : text.trim();

@@ -17,6 +17,7 @@
       <link rel="stylesheet" href="/css/landing.css">
       <link rel="stylesheet" href="/css/robot-control.css">
       <link rel="stylesheet" href="/css/interview-studio.css">
+      <link rel="stylesheet" href="/css/cv-intake.css">
       <c:if test="${not empty _csrf}">
         <meta name="_csrf" content="${_csrf.token}" />
         <meta name="_csrf_header" content="${_csrf.headerName}" />
@@ -193,9 +194,96 @@
                 </div>
 
                 <div class="iv-field-group">
-                  <label class="iv-label" for="ivJdInput">Dán nhanh JD hoặc tóm tắt CV (tùy chọn)</label>
+                  <div class="cv-field-head">
+                    <label class="iv-label" for="ivJdInput">Dán nhanh JD hoặc tóm tắt CV (tùy chọn)</label>
+                    <div class="cv-trigger-wrap">
+                      <button type="button" id="cvAddBtn" class="cv-plus-btn"
+                        title="Thêm CV từ ảnh hoặc tệp"
+                        aria-label="Thêm CV từ ảnh hoặc tệp"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        aria-controls="cvActionMenu">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                      </button>
+
+                      <div id="cvActionMenu" class="cv-popover iv-hidden" role="menu"
+                        aria-label="Tùy chọn nhập CV">
+                        <button type="button" id="cvCameraOption" class="cv-popover-item" role="menuitem">
+                          <span class="cv-popover-icon" aria-hidden="true">
+                            <i class="bi bi-camera"></i>
+                          </span>
+                          <span class="cv-popover-copy">
+                            <strong>Chụp ảnh CV</strong>
+                            <small>Mở camera, đọc chữ OCR tự động</small>
+                          </span>
+                        </button>
+
+                        <button type="button" id="cvUploadOption" class="cv-popover-item" role="menuitem">
+                          <span class="cv-popover-icon" aria-hidden="true">
+                            <i class="bi bi-file-earmark-arrow-up"></i>
+                          </span>
+                          <span class="cv-popover-copy">
+                            <strong>Tải file lên</strong>
+                            <small>PDF, DOCX, TXT, JPG/PNG · tối đa 10 MB</small>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <input type="file" id="cvFileInput" class="cv-sr-input"
+                    accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp" tabindex="-1">
+                  <input type="file" id="cvCameraFallbackInput" class="cv-sr-input"
+                    accept="image/*" capture="environment" tabindex="-1">
+
+                  <div id="cvStatusStack" class="cv-status-stack iv-hidden" aria-live="polite">
+                    <div id="cvFileChip" class="cv-file-chip iv-hidden">
+                      <span class="cv-file-chip-main">
+                        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                        <span id="cvFileName" class="cv-file-name"></span>
+                      </span>
+                      <span class="cv-file-chip-actions">
+                        <button type="button" id="cvReplaceFileBtn" class="cv-chip-btn">Thay file</button>
+                        <button type="button" id="cvRemoveFileBtn" class="cv-chip-btn cv-chip-btn--remove"
+                          aria-label="Xóa tệp CV">Xóa</button>
+                      </span>
+                    </div>
+
+                    <div id="cvProgressBox" class="cv-progress-box iv-hidden">
+                      <div class="cv-progress-head">
+                        <span id="cvProgressLabel">Đang phân tích CV...</span>
+                        <span id="cvProgressPercent" class="iv-mono"></span>
+                      </div>
+                      <div class="cv-progress-track">
+                        <div id="cvProgressFill" class="cv-progress-fill"></div>
+                      </div>
+                    </div>
+
+                    <div id="cvErrorBanner" class="cv-error-banner iv-hidden" role="alert"></div>
+                  </div>
+
                   <textarea id="ivJdInput" class="iv-textarea"
-                    placeholder="Ví dụ: Java Spring Boot, MySQL, xây dựng REST API, từng làm đồ án đặt lịch phòng khám... Hệ thống tự rút gọn 5-6 ý chính để không tràn ngữ cảnh qwen3:1.7b."></textarea>
+                    placeholder="Dán mô tả công việc (JD), tóm tắt CV hoặc bấm nút (+) để chụp ảnh / tải file CV lên. Bạn có thể chỉnh sửa trực tiếp các ý đã rút gọn."></textarea>
+
+                  <div id="cvSummaryCard" class="cv-summary-card iv-hidden" aria-live="polite">
+                    <div class="cv-summary-head">
+                      <span id="cvSummaryTitle" class="cv-summary-title"></span>
+                      <div class="cv-summary-actions">
+                        <button type="button" id="cvQuickEditBtn" class="cv-link-action">Chỉnh sửa nhanh</button>
+                        <button type="button" id="cvClearCvBtn" class="cv-link-action cv-link-action--danger">Xóa CV</button>
+                      </div>
+                    </div>
+
+                    <div id="cvSkillSection" class="iv-hidden">
+                      <span class="cv-summary-section-label">Kỹ năng cốt lõi</span>
+                      <div id="cvSkillTags" class="cv-skill-tags"></div>
+                    </div>
+
+                    <div id="cvProjectSection" class="iv-hidden">
+                      <span class="cv-summary-section-label">Dự án sẽ được hỏi xoáy</span>
+                      <ul id="cvProjectList" class="cv-project-list"></ul>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="iv-setup-footer">
@@ -217,6 +305,7 @@
               <div class="iv-room-progress">
                 <span id="ivProgressPill" class="iv-progress-pill iv-mono">Câu 1 / 4</span>
                 <span id="ivFollowUpPill" class="iv-followup-pill iv-hidden">Hỏi xoáy 1 nhịp</span>
+                <span id="ivCvFocusPill" class="cv-focus-pill iv-hidden"></span>
               </div>
 
               <div class="iv-telemetry-bar iv-mono">
@@ -398,8 +487,58 @@
         </div>
       </main>
 
+      <!-- Modal chụp ảnh CV qua Camera -->
+      <div id="cvCameraModal" class="cv-modal-backdrop iv-hidden" role="dialog" aria-modal="true"
+        aria-labelledby="cvCameraModalTitle">
+        <div class="cv-modal">
+          <div class="cv-modal-header">
+            <h2 id="cvCameraModalTitle">Chụp ảnh trang CV</h2>
+            <button type="button" id="cvCameraCloseBtn" class="cv-modal-close" aria-label="Đóng hộp thoại camera">
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="cv-modal-body">
+            <p class="cv-camera-hint">
+              Đưa trang CV vào trong khung chữ nhật nơi đủ sáng để hệ thống đọc chữ chính xác.
+            </p>
+
+            <div id="cvCameraStage" class="cv-camera-stage">
+              <video id="cvCameraVideo" class="cv-camera-video" autoplay playsinline muted></video>
+              <img id="cvCameraPreview" class="cv-camera-preview iv-hidden" alt="Ảnh CV vừa chụp">
+              <div id="cvFrameGuide" class="cv-frame-guide">
+                <span class="cv-frame-guide-label">Căn trang CV vừa khung</span>
+              </div>
+              <canvas id="cvCameraCanvas" class="iv-hidden"></canvas>
+            </div>
+
+            <div id="cvCameraFallback" class="cv-camera-fallback iv-hidden">
+              <p id="cvCameraFallbackMsg"></p>
+              <button type="button" id="cvCameraFallbackPickBtn" class="iv-btn-outline">
+                <i class="bi bi-image" aria-hidden="true"></i>
+                <span>Chọn ảnh CV từ máy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cv-modal-footer">
+            <button type="button" id="cvCaptureBtn" class="iv-btn-primary">
+              <i class="bi bi-camera" aria-hidden="true"></i>
+              <span>Chụp ảnh</span>
+            </button>
+            <button type="button" id="cvRetakeBtn" class="iv-btn-outline iv-hidden">
+              <span>Chụp lại</span>
+            </button>
+            <button type="button" id="cvUsePhotoBtn" class="iv-btn-primary iv-hidden">
+              <span>Dùng ảnh này để phân tích</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Giữ nguyên thứ tự thư viện và script gốc -->
       <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+      <script src="/js/cv-intake.js"></script>
       <script src="/js/interview-studio.js"></script>
       <script src="/js/main.js"></script>
     </body>

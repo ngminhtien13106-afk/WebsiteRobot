@@ -1,14 +1,19 @@
 package vn.websiteRobot.Service.interview;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 
+import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProfileDto;
+import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProjectDto;
 import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.InterviewReportDto;
 import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.InterviewTurnResponse;
 import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.QuestionReviewDto;
@@ -44,10 +49,13 @@ public class InterviewSessionService {
     final double speechRate;
     final boolean bilingualMode;
     final List<String> jdBullets;
+    final List<String> cvSkills;
+    final List<CvProjectDto> cvProjects;
+    final Map<String, CvProjectDto> projectByQuestionId;
     final List<FrameworkQuestion> questions;
 
     int currentIndex = 0;
-    boolean followUpAskedForCurrent = false;
+    int followUpCountForCurrent = 0;
     boolean completed = false;
     volatile long lastAccessedAt = System.currentTimeMillis();
     final List<Map<String, String>> recentMessages = new ArrayList<>();
@@ -64,6 +72,9 @@ public class InterviewSessionService {
         double speechRate,
         boolean bilingualMode,
         List<String> jdBullets,
+        List<String> cvSkills,
+        List<CvProjectDto> cvProjects,
+        Map<String, CvProjectDto> projectByQuestionId,
         List<FrameworkQuestion> questions) {
       this.sessionId = sessionId;
       this.conversationId = conversationId;
@@ -74,6 +85,9 @@ public class InterviewSessionService {
       this.speechRate = speechRate;
       this.bilingualMode = bilingualMode;
       this.jdBullets = jdBullets;
+      this.cvSkills = cvSkills;
+      this.cvProjects = cvProjects;
+      this.projectByQuestionId = projectByQuestionId;
       this.questions = questions;
     }
   }
@@ -113,18 +127,25 @@ public class InterviewSessionService {
     double speechRate = req.speechRate() != null ? req.speechRate() : 1.0;
     boolean bilingual = req.bilingualMode() != null && req.bilingualMode();
 
-    List<String> jdBullets = jdExtractor.extractKeyBullets(req.jdSummary(), 6);
-    List<FrameworkQuestion> questions = questionBank.getQuestions(industry, language, level);
+    List<String> jdBullets = mergeJdAndCvBullets(req.jdSummary(), req.cvProfile());
+    List<String> cvSkills = extractCvSkills(req.cvProfile());
+    List<CvProjectDto> cvProjects = extractCvProjects(req.cvProfile());
+
+    List<FrameworkQuestion> bankQuestions = questionBank.getQuestions(industry, language, level);
+    Map<String, CvProjectDto> projectByQuestionId = new LinkedHashMap<>();
+    List<FrameworkQuestion> questions = buildSessionQuestions(
+        industry, language, bankQuestions, cvProjects, projectByQuestionId);
 
     String sessionId = UUID.randomUUID().toString();
     Long conversationId = tryCreateConversation();
 
     SessionState state = new SessionState(
         sessionId, conversationId, industry, level, language, personality,
-        speechRate, bilingual, jdBullets, questions);
+        speechRate, bilingual, jdBullets, cvSkills, cvProjects, projectByQuestionId, questions);
     sessions.put(sessionId, state);
 
     FrameworkQuestion firstQ = questions.get(0);
+    CvProjectDto firstProject = projectByQuestionId.get(firstQ.id());
     String openingMessage = buildOpeningQuestion(state, firstQ);
     recordAssistantTurn(state, openingMessage);
 
@@ -140,7 +161,8 @@ public class InterviewSessionService {
         firstQ.vietnameseTranslation(),
         firstQ.hints(),
         null,
-        "framework-bank");
+        firstProject != null ? "cv-project-bank" : "framework-bank",
+        firstProject != null ? firstProject.name() : null);
   }
 
   public InterviewTurnResponse submitAnswer(SubmitAnswerRequest req) {
@@ -154,14 +176,16 @@ public class InterviewSessionService {
     SpeechMetricsDto metrics = metricsAnalyzer.analyze(answerText, duration, state.language);
 
     FrameworkQuestion currentQ = state.questions.get(Math.min(state.currentIndex, state.questions.size() - 1));
+    CvProjectDto currentProject = state.projectByQuestionId.get(currentQ.id());
     recordAnswer(state, currentQ, answerText, metrics);
     recordUserTurn(state, answerText);
 
-    boolean needsFollowUp = !state.followUpAskedForCurrent && shouldAskFollowUp(state, answerText, metrics);
+    boolean needsFollowUp = shouldAskFollowUp(state, currentProject, answerText, metrics);
 
     if (needsFollowUp) {
-      state.followUpAskedForCurrent = true;
-      OllamaInterviewClient.GenerationResult followUp = generateFollowUpTurn(state, currentQ, answerText);
+      state.followUpCountForCurrent++;
+      OllamaInterviewClient.GenerationResult followUp = generateFollowUpTurn(
+          state, currentQ, currentProject, answerText, state.followUpCountForCurrent);
       recordAssistantTurn(state, followUp.text());
       trySaveHistory(state.conversationId, answerText, followUp.text());
 
@@ -177,12 +201,13 @@ public class InterviewSessionService {
           null,
           currentQ.hints(),
           metrics,
-          followUp.modelUsed());
+          followUp.modelUsed(),
+          currentProject != null ? currentProject.name() : null);
     }
 
     // Chuyển sang câu hỏi khung kế tiếp hoặc kết thúc buổi phỏng vấn
     state.currentIndex++;
-    state.followUpAskedForCurrent = false;
+    state.followUpCountForCurrent = 0;
 
     if (state.currentIndex >= state.questions.size()) {
       state.completed = true;
@@ -202,11 +227,13 @@ public class InterviewSessionService {
           "Buổi phỏng vấn đã hoàn tất. Bạn có thể xem báo cáo chấm điểm STAR chi tiết ngay bây giờ.",
           List.of(),
           metrics,
-          "session-complete");
+          "session-complete",
+          null);
     }
 
     FrameworkQuestion nextQ = state.questions.get(state.currentIndex);
-    OllamaInterviewClient.GenerationResult nextTurn = generateTransitionToNextQuestion(state, nextQ);
+    CvProjectDto nextProject = state.projectByQuestionId.get(nextQ.id());
+    OllamaInterviewClient.GenerationResult nextTurn = generateTransitionToNextQuestion(state, nextQ, nextProject);
     recordAssistantTurn(state, nextTurn.text());
     trySaveHistory(state.conversationId, answerText, nextTurn.text());
 
@@ -222,7 +249,8 @@ public class InterviewSessionService {
         nextQ.vietnameseTranslation(),
         nextQ.hints(),
         metrics,
-        nextTurn.modelUsed());
+        nextTurn.modelUsed(),
+        nextProject != null ? nextProject.name() : null);
   }
 
   public InterviewReportDto evaluateSession(String sessionId) {
@@ -313,35 +341,99 @@ public class InterviewSessionService {
     return questionBank.getQuestions(industry, language, level);
   }
 
-  private boolean shouldAskFollowUp(SessionState state, String answerText, SpeechMetricsDto metrics) {
+  private boolean shouldAskFollowUp(
+      SessionState state,
+      CvProjectDto currentProject,
+      String answerText,
+      SpeechMetricsDto metrics) {
+
+    String lower = answerText.toLowerCase(Locale.ROOT);
+    boolean hasConcreteOutcome = hasOutcomeSignal(lower);
+    boolean hasPersonalRole = hasPersonalContributionSignal(lower);
+    boolean hasTradeOff = hasTradeOffSignal(lower);
+
+    // Câu hỏi đào sâu dự án CV: cho phép hỏi xoáy 1-2 nhịp
+    if (currentProject != null) {
+      if (state.followUpCountForCurrent == 0) {
+        if ("FRIENDLY".equals(state.personality)) {
+          return metrics.wordCount() < 34 || !hasConcreteOutcome;
+        }
+        return metrics.wordCount() < 50 || !hasConcreteOutcome || !hasPersonalRole;
+      }
+      if (state.followUpCountForCurrent == 1) {
+        if ("STRICT".equals(state.personality)) {
+          return !hasConcreteOutcome || !hasTradeOff || metrics.wordCount() < 35;
+        }
+        if ("STANDARD".equals(state.personality)) {
+          return metrics.wordCount() < 26 || (!hasConcreteOutcome && !hasTradeOff);
+        }
+        return false;
+      }
+      return false;
+    }
+
+    // Câu hỏi khung tiêu chuẩn: giữ nguyên tối đa 1 nhịp hỏi xoáy
+    if (state.followUpCountForCurrent >= 1) {
+      return false;
+    }
+
     if (metrics.wordCount() < 28) {
       return true;
     }
-    String lower = answerText.toLowerCase(Locale.ROOT);
-    boolean hasConcreteOutcome = lower.matches(".*\\d+.*")
-        || lower.contains("kết quả") || lower.contains("giảm") || lower.contains("tăng")
-        || lower.contains("result") || lower.contains("improved") || lower.contains("reduced")
-        || lower.contains("結果") || lower.contains("결과");
-
     if ("STRICT".equals(state.personality)) {
       return !hasConcreteOutcome || metrics.wordCount() < 45;
     }
     if ("STANDARD".equals(state.personality)) {
       return !hasConcreteOutcome && metrics.wordCount() < 38;
     }
-    // FRIENDLY: chỉ hỏi xoáy khi quá ngắn hoặc quá chung chung
     return metrics.wordCount() < 24;
+  }
+
+  private boolean hasOutcomeSignal(String lower) {
+    return lower.matches(".*\\d+.*")
+        || lower.contains("kết quả") || lower.contains("giảm") || lower.contains("tăng")
+        || lower.contains("result") || lower.contains("improved") || lower.contains("reduced")
+        || lower.contains("結果") || lower.contains("改善") || lower.contains("短縮")
+        || lower.contains("결과") || lower.contains("개선") || lower.contains("줄였");
+  }
+
+  private boolean hasPersonalContributionSignal(String lower) {
+    return lower.contains("tôi trực tiếp") || lower.contains("tôi phụ trách") || lower.contains("tôi tự")
+        || lower.contains("i built") || lower.contains("i owned") || lower.contains("my role")
+        || lower.contains("i implemented") || lower.contains("i designed")
+        || lower.contains("私が担当") || lower.contains("自分で実装")
+        || lower.contains("제가 직접") || lower.contains("제가 맡");
+  }
+
+  private boolean hasTradeOffSignal(String lower) {
+    return lower.contains("vì") || lower.contains("so với") || lower.contains("thay vì") || lower.contains("đánh đổi")
+        || lower.contains("instead of") || lower.contains("trade-off") || lower.contains("compared to") || lower.contains("because")
+        || lower.contains("比較") || lower.contains("選んだ理由") || lower.contains("トレードオフ")
+        || lower.contains("비교") || lower.contains("선택한 이유") || lower.contains("대신");
   }
 
   private OllamaInterviewClient.GenerationResult generateFollowUpTurn(
       SessionState state,
       FrameworkQuestion currentQ,
-      String candidateAnswer) {
+      CvProjectDto currentProject,
+      String candidateAnswer,
+      int followUpStep) {
 
-    String instruction = buildLiveSystemPrompt(state)
-        + "\nCurrent task: The candidate's answer is brief or missing concrete role/metrics. "
-        + "Acknowledge in 1 short sentence and ask ONE focused follow-up question probing their personal action or measurable result on the SAME topic. "
-        + "Reference follow-up idea: " + currentQ.followUpPrompt();
+    String instruction;
+    if (currentProject != null) {
+      String probeFocus = selectCvProbeAspect(candidateAnswer, followUpStep);
+      instruction = buildLiveSystemPrompt(state)
+          + "\nActive CV Project (stay strictly grounded in this project):\n"
+          + formatCompactProjectContext(currentProject)
+          + "\nCurrent task: Acknowledge the candidate's answer in 1 short sentence, then ask ONE sharp follow-up question about project \""
+          + currentProject.name() + "\" focusing on: " + probeFocus
+          + "\nReference angle: " + currentProject.probeAngle();
+    } else {
+      instruction = buildLiveSystemPrompt(state)
+          + "\nCurrent task: The candidate's answer is brief or missing concrete role/metrics. "
+          + "Acknowledge in 1 short sentence and ask ONE focused follow-up question probing their personal action or measurable result on the SAME topic. "
+          + "Reference follow-up idea: " + currentQ.followUpPrompt();
+    }
 
     try {
       List<Map<String, String>> messages = buildWindowedMessages(state, instruction);
@@ -350,31 +442,231 @@ public class InterviewSessionService {
         return res;
       }
     } catch (Exception ignored) {
-      // Fallback sang câu hỏi xoáy chuẩn trong ngân hàng
+      // Fallback sang câu hỏi xoáy chuẩn
     }
 
-    return new OllamaInterviewClient.GenerationResult(currentQ.followUpPrompt(), "fallback-bank");
+    String fallbackFollowUp = currentProject != null
+        ? buildFallbackCvFollowUp(currentProject, state.language, followUpStep)
+        : currentQ.followUpPrompt();
+    return new OllamaInterviewClient.GenerationResult(fallbackFollowUp, "fallback-bank");
   }
 
   private OllamaInterviewClient.GenerationResult generateTransitionToNextQuestion(
       SessionState state,
-      FrameworkQuestion nextQ) {
+      FrameworkQuestion nextQ,
+      CvProjectDto nextProject) {
+
+    String projectHint = nextProject != null
+        ? "\nNext question targets CV project:\n" + formatCompactProjectContext(nextProject)
+        : "";
 
     String instruction = buildLiveSystemPrompt(state)
+        + projectHint
         + "\nCurrent task: Give a 1-sentence natural acknowledgement of the candidate's previous answer, "
-        + "then ask this EXACT next interview question (keep its meaning intact): \"" + nextQ.questionText() + "\"";
+        + "then ask this EXACT next interview question (keep its project name and meaning intact): \""
+        + nextQ.questionText() + "\"";
 
     try {
       List<Map<String, String>> messages = buildWindowedMessages(state, instruction);
       OllamaInterviewClient.GenerationResult res = ollamaClient.generateInterviewTurn(messages);
       if (res.text() != null && !res.text().isBlank()) {
-        return res;
+        boolean missingProjectName = nextProject != null
+            && !res.text().toLowerCase(Locale.ROOT).contains(nextProject.name().toLowerCase(Locale.ROOT));
+        if (!missingProjectName) {
+          return res;
+        }
       }
     } catch (Exception ignored) {
       // Fallback thẳng sang câu khung kế tiếp
     }
 
     return new OllamaInterviewClient.GenerationResult(nextQ.questionText(), "fallback-bank");
+  }
+
+  private List<String> mergeJdAndCvBullets(String jdSummary, CvProfileDto cvProfile) {
+    Set<String> merged = new LinkedHashSet<>();
+    if (jdSummary != null && !jdSummary.isBlank()) {
+      merged.addAll(jdExtractor.extractKeyBullets(jdSummary, 7));
+    }
+    if (cvProfile != null && cvProfile.summaryBullets() != null) {
+      for (String bullet : cvProfile.summaryBullets()) {
+        if (bullet != null && !bullet.isBlank() && merged.size() < 7) {
+          merged.add(bullet.trim());
+        }
+      }
+    }
+    return new ArrayList<>(merged);
+  }
+
+  private List<String> extractCvSkills(CvProfileDto cvProfile) {
+    if (cvProfile == null || cvProfile.coreSkills() == null) {
+      return List.of();
+    }
+    return cvProfile.coreSkills().stream()
+        .filter(s -> s != null && !s.isBlank())
+        .map(String::trim)
+        .limit(8)
+        .toList();
+  }
+
+  private List<CvProjectDto> extractCvProjects(CvProfileDto cvProfile) {
+    if (cvProfile == null || cvProfile.projects() == null) {
+      return List.of();
+    }
+    return cvProfile.projects().stream()
+        .filter(p -> p != null && p.name() != null && !p.name().isBlank())
+        .limit(3)
+        .toList();
+  }
+
+  /**
+   * Khi ứng viên có CV kèm dự án, dành ít nhất 2 câu trong 4 câu khung để hỏi trực tiếp
+   * vào dự án thật trong CV, giữ 2 câu còn lại từ ngân hàng khung cho cân bằng.
+   */
+  private List<FrameworkQuestion> buildSessionQuestions(
+      String industry,
+      String language,
+      List<FrameworkQuestion> bankQuestions,
+      List<CvProjectDto> cvProjects,
+      Map<String, CvProjectDto> projectByQuestionId) {
+
+    if (cvProjects == null || cvProjects.isEmpty()) {
+      return bankQuestions;
+    }
+
+    List<FrameworkQuestion> tailored = new ArrayList<>();
+    CvProjectDto primaryProject = cvProjects.get(0);
+    FrameworkQuestion cvQ1 = buildCvProjectQuestion(industry, language, primaryProject, 1, "ownership");
+    tailored.add(cvQ1);
+    projectByQuestionId.put(cvQ1.id(), primaryProject);
+
+    CvProjectDto secondProject = cvProjects.size() >= 2 ? cvProjects.get(1) : primaryProject;
+    String secondAngle = cvProjects.size() >= 2 ? "challenge_tradeoff" : "deep_tradeoff";
+    FrameworkQuestion cvQ2 = buildCvProjectQuestion(industry, language, secondProject, 2, secondAngle);
+    tailored.add(cvQ2);
+    projectByQuestionId.put(cvQ2.id(), secondProject);
+
+    // Giữ 2 câu khung còn lại (ưu tiên câu 3 & 4 của ngân hàng để tránh trùng câu giới thiệu dự án)
+    if (bankQuestions.size() >= 4) {
+      tailored.add(bankQuestions.get(2));
+      tailored.add(bankQuestions.get(3));
+    } else {
+      for (int i = 0; i < bankQuestions.size() && tailored.size() < 4; i++) {
+        tailored.add(bankQuestions.get(i));
+      }
+    }
+
+    return tailored;
+  }
+
+  private FrameworkQuestion buildCvProjectQuestion(
+      String industry,
+      String language,
+      CvProjectDto project,
+      int slot,
+      String mode) {
+
+    String id = "cv-proj-" + slot;
+    String name = project.name().trim();
+    String tech = (project.techStack() != null && !project.techStack().isBlank())
+        ? project.techStack().trim()
+        : "";
+    String techPhraseVi = tech.isEmpty() ? "" : " sử dụng " + tech;
+    String techPhraseEn = tech.isEmpty() ? "" : " using " + tech;
+    String techPhraseJa = tech.isEmpty() ? "" : "（" + tech + "使用）";
+    String techPhraseKo = tech.isEmpty() ? "" : "(" + tech + " 사용)";
+
+    boolean isFirstAngle = "ownership".equals(mode);
+
+    String questionText = switch (language) {
+      case "en-US" -> isFirstAngle
+          ? "In your CV project \"" + name + "\"" + techPhraseEn
+              + ", which exact part did you personally own and build end-to-end?"
+          : "Regarding your project \"" + name + "\"" + techPhraseEn
+              + ", what was the toughest technical or design trade-off you faced, and how did you verify the result?";
+      case "ja-JP" -> isFirstAngle
+          ? "履歴書にあるプロジェクト「" + name + "」" + techPhraseJa
+              + "では、あなたが直接担当した範囲と具体的な実装内容を教えていただけますか？"
+          : "プロジェクト「" + name + "」" + techPhraseJa
+              + "で直面した最も難しい課題や技術選定の判断と、その結果を具体的に教えてください。";
+      case "ko-KR" -> isFirstAngle
+          ? "이력서에 기재된 프로젝트 \"" + name + "\"" + techPhraseKo
+              + "에서 본인이 직접 맡아 구현한 핵심 부분은 무엇인가요?"
+          : "프로젝트 \"" + name + "\"" + techPhraseKo
+              + "를 진행하면서 가장 어려웠던 문제나 기술 선택의 이유, 그리고 검증 결과를 말씀해 주세요.";
+      default -> isFirstAngle
+          ? "Trong dự án \"" + name + "\"" + techPhraseVi
+              + " bạn ghi trong CV, phần việc cụ thể nào là do chính bạn trực tiếp đảm nhận và triển khai?"
+          : "Với dự án \"" + name + "\"" + techPhraseVi
+              + ", bài toán kỹ thuật hoặc đánh đổi thiết kế nào khiến bạn phải cân nhắc nhiều nhất và kết quả đo được ra sao?";
+    };
+
+    String viTranslation = isFirstAngle
+        ? "Trong dự án \"" + name + "\"" + techPhraseVi + ", phần nào bạn trực tiếp đảm nhận và triển khai?"
+        : "Trong dự án \"" + name + "\"" + techPhraseVi + ", vấn đề khó nhất hoặc đánh đổi công nghệ bạn đã xử lý là gì và kết quả ra sao?";
+
+    List<String> hints = isFirstAngle
+        ? List.of(
+            "Tách rõ phần bạn tự làm với phần của các thành viên khác trong " + name,
+            "Nêu kiến trúc hoặc luồng xử lý chính" + (tech.isEmpty() ? "" : " với " + tech),
+            "Chốt bằng 1 số liệu kết quả hoặc mức cải thiện cụ thể")
+        : List.of(
+            "Mô tả triệu chứng lỗi khó hoặc bài toán cần tối ưu trong " + name,
+            "Giải thích lý do chọn hướng xử lý hiện tại thay vì phương án khác",
+            "Nêu cách kiểm chứng và số liệu đo được sau khi hoàn thành");
+
+    String followUp = buildFallbackCvFollowUp(project, language, 1);
+    String sample = "Trong dự án " + name + techPhraseVi
+        + ", tôi trực tiếp phụ trách phần xử lý lõi và tối ưu hiệu năng. Khi gặp nút thắt về tốc độ phản hồi, tôi đối chiếu hai phương án thiết kế, chọn giải pháp gọn dễ bảo trì hơn và kiểm thử tải thực tế, giúp giảm thời gian phản hồi đáng kể.";
+
+    return new FrameworkQuestion(id, industry, language, questionText, viTranslation, hints, followUp, sample);
+  }
+
+  private String selectCvProbeAspect(String candidateAnswer, int followUpStep) {
+    String lower = candidateAnswer == null ? "" : candidateAnswer.toLowerCase(Locale.ROOT);
+    if (!hasPersonalContributionSignal(lower)) {
+      return "personal contribution vs what teammates built (ask specifically what they wrote/decided alone)";
+    }
+    if (!hasOutcomeSignal(lower)) {
+      return "measurable result, concrete metrics, or what they would improve if redoing the project";
+    }
+    if (!hasTradeOffSignal(lower) || followUpStep >= 2) {
+      return "why they chose that technology/architecture over an alternative (trade-offs)";
+    }
+    return "the toughest technical or business bug encountered and the exact debugging steps taken";
+  }
+
+  private String formatCompactProjectContext(CvProjectDto p) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("- Project: ").append(p.name()).append('\n');
+    if (p.role() != null && !p.role().isBlank()) {
+      sb.append("- Role: ").append(p.role()).append('\n');
+    }
+    if (p.techStack() != null && !p.techStack().isBlank()) {
+      sb.append("- Tech stack: ").append(p.techStack()).append('\n');
+    }
+    if (p.highlight() != null && !p.highlight().isBlank()) {
+      sb.append("- Highlight: ").append(p.highlight());
+    }
+    return sb.toString();
+  }
+
+  private String buildFallbackCvFollowUp(CvProjectDto p, String language, int step) {
+    String name = p.name();
+    return switch (language) {
+      case "en-US" -> step <= 1
+          ? "In \"" + name + "\", what exact part did you implement yourself, and what concrete metric proved it worked?"
+          : "Why did you choose that architecture in \"" + name + "\" instead of a simpler alternative, and what would you change today?";
+      case "ja-JP" -> step <= 1
+          ? "「" + name + "」の中で、あなた自身が特に工夫した実装と数値で確認した成果を教えていただけますか？"
+          : "「" + name + "」でその技術構成を選んだ理由と、今作り直すなら改善したい点はありますか？";
+      case "ko-KR" -> step <= 1
+          ? "\"" + name + "\"에서 본인이 직접 해결한 가장 까다로운 문제와 수치로 확인한 결과는 무엇이었나요?"
+          : "\"" + name + "\"에서 다른 대안 대신 그 구조를 선택한 이유와 다시 만든다면 보완하고 싶은 점은 무엇인가요?";
+      default -> step <= 1
+          ? "Trong dự án \"" + name + "\", phần nào là do chính bạn tự làm và bạn đo kết quả thực tế bằng con số nào?"
+          : "Vì sao bạn chọn kiến trúc/công nghệ đó cho \"" + name + "\" thay vì phương án khác, và nếu làm lại bạn sẽ sửa điểm nào?";
+    };
   }
 
   private List<Map<String, String>> buildWindowedMessages(SessionState state, String systemPrompt) {
