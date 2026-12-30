@@ -13,11 +13,9 @@
               </div>
 
               <div class="lp-footer-links">
-                <button type="button" data-switch-panel="home">Trang chủ</button>
-                <button type="button" data-switch-panel="practice">Phòng luyện nhanh</button>
-                <a href="/interview" class="lp-nav-item">
-                  Phòng phỏng vấn
-                </a>
+                <a href="/">Trang chủ</a>
+                <a href="/chat">Phòng luyện nhanh</a>
+                <a href="/interview">Phòng phỏng vấn</a>
                 <a href="/page/conversation">Lịch sử</a>
               </div>
             </div>

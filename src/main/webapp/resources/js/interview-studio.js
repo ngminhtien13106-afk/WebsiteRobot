@@ -412,13 +412,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "light");
-
   if (themeToggleBtn) {
+    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "light");
     themeToggleBtn.addEventListener("click", function () {
       const current = document.documentElement.getAttribute("data-theme") || "light";
       applyTheme(current === "dark" ? "light" : "dark");
     });
+  } else {
+    applyTheme("light");
   }
 
   // =========================
@@ -593,14 +594,14 @@ document.addEventListener("DOMContentLoaded", function () {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             text: text,
-            language: mapLangToGatewayCode(config.language)
+            language: mapLangToGatewayCode(config.language),
+            speed: config.speechRate
           })
         });
         if (res.ok && res.status !== 204) {
           const blob = await res.blob();
           currentAudioUrl = URL.createObjectURL(blob);
           currentAudio = new Audio(currentAudioUrl);
-          currentAudio.playbackRate = config.speechRate;
           currentAudio.onended = () => setRobotState("ready");
           currentAudio.onerror = () => setRobotState("ready");
           await currentAudio.play();

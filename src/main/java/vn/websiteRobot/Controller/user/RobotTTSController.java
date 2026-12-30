@@ -21,9 +21,14 @@ public class RobotTTSController {
     public ResponseEntity<byte[]> generateTTS(
             @RequestBody TTSRequest request) {
 
+        if (request == null || request.getText() == null || request.getText().isBlank()) {
+            throw new IllegalArgumentException("Nội dung cần tổng hợp giọng nói không được để trống");
+        }
+
         byte[] audio = ttsService.generateSpeech(
                 request.getText(),
-                request.getLanguage());
+                request.getLanguage(),
+                request.getSpeed());
 
         if (audio == null || audio.length == 0) {
             return ResponseEntity.noContent().build();

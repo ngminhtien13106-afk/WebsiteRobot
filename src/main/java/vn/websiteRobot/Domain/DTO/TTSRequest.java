@@ -5,6 +5,7 @@ public class TTSRequest {
 
     private String text;
     private String language;
+    private Double speed;
 
     public String getText() {
         return text;
@@ -20,5 +21,13 @@ public class TTSRequest {
 
     public void setLanguage(String language) {
         this.language = language;
+    }
+
+    public Double getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(Double speed) {
+        this.speed = speed;
     }
 }

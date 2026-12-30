@@ -99,6 +99,57 @@ public class InterviewEvaluationService {
     return buildFallbackReview(entry, language);
   }
 
+  public InterviewReportDto recalculateReportAfterRetry(
+      InterviewReportDto old,
+      List<AnsweredEntry> entries,
+      List<QuestionReviewDto> updatedReviews) {
+
+    Map<String, Integer> aggregatedFillers = new LinkedHashMap<>();
+    int totalWords = 0;
+    int totalDuration = 0;
+    int sSum = 0, tSum = 0, aSum = 0, rSum = 0;
+
+    for (AnsweredEntry entry : entries) {
+      totalWords += entry.metrics().wordCount();
+      totalDuration += Math.max(1, entry.metrics().durationSeconds());
+      entry.metrics().fillerCounts().forEach((k, v) -> aggregatedFillers.merge(k, v, Integer::sum));
+
+      StarScoresDto itemStar = estimateStar(entry.answerText(), entry.metrics().wordCount());
+      sSum += itemStar.situation();
+      tSum += itemStar.task();
+      aSum += itemStar.action();
+      rSum += itemStar.result();
+    }
+
+    int count = Math.max(1, entries.size());
+    int avgWpm = totalDuration > 0 ? (int) Math.round((totalWords * 60.0) / totalDuration) : 0;
+    int totalFillers = aggregatedFillers.values().stream().mapToInt(Integer::intValue).sum();
+    String combinedText = entries.stream().map(AnsweredEntry::answerText).reduce("", (a, b) -> a + " " + b);
+    String updatedStyleNote = metricsAnalyzer.evaluateLanguageStyle(combinedText, old.language(), avgWpm, totalFillers);
+
+    StarScoresDto updatedStar = entries.isEmpty()
+        ? new StarScoresDto(0, 0, 0, 0)
+        : new StarScoresDto(
+            clamp(Math.round((float) sSum / count), 1, 10),
+            clamp(Math.round((float) tSum / count), 1, 10),
+            clamp(Math.round((float) aSum / count), 1, 10),
+            clamp(Math.round((float) rSum / count), 1, 10));
+
+    int updatedFluency = entries.isEmpty() ? 0 : clamp(8 - Math.min(4, totalFillers / 2), 3, 10);
+    int updatedRelevance = entries.isEmpty() ? 0 : clamp(Math.round((updatedStar.situation() + updatedStar.action()) / 2.0f), 3, 10);
+    int avgScore = (int) Math.round(updatedReviews.stream()
+        .mapToInt(QuestionReviewDto::score)
+        .average()
+        .orElse(old.overallScore()));
+
+    return new InterviewReportDto(
+        old.sessionId(), old.industry(), old.level(), old.language(), old.personality(),
+        avgScore, updatedStar, updatedRelevance, updatedFluency,
+        avgWpm, totalFillers, aggregatedFillers,
+        updatedStyleNote, old.strengths(), old.improvements(),
+        updatedReviews, old.evaluatedByAi(), old.createdAt());
+  }
+
   private InterviewReportDto evaluateWithOllama(
       String sessionId,
       String industry,
@@ -271,24 +322,30 @@ public class InterviewEvaluationService {
     }
 
     int count = Math.max(1, entries.size());
-    StarScoresDto avgStar = new StarScoresDto(
-        clamp(Math.round((float) sSum / count), 1, 10),
-        clamp(Math.round((float) tSum / count), 1, 10),
-        clamp(Math.round((float) aSum / count), 1, 10),
-        clamp(Math.round((float) rSum / count), 1, 10));
+    StarScoresDto avgStar = entries.isEmpty()
+        ? new StarScoresDto(0, 0, 0, 0)
+        : new StarScoresDto(
+            clamp(Math.round((float) sSum / count), 1, 10),
+            clamp(Math.round((float) tSum / count), 1, 10),
+            clamp(Math.round((float) aSum / count), 1, 10),
+            clamp(Math.round((float) rSum / count), 1, 10));
 
-    int fluency = clamp(8 - Math.min(4, totalFillers / 2), 3, 10);
-    int relevance = clamp(Math.round((avgStar.situation() + avgStar.action()) / 2.0f), 3, 10);
+    int fluency = entries.isEmpty() ? 0 : clamp(8 - Math.min(4, totalFillers / 2), 3, 10);
+    int relevance = entries.isEmpty() ? 0 : clamp(Math.round((avgStar.situation() + avgStar.action()) / 2.0f), 3, 10);
     int overall = entries.isEmpty() ? 0 : clamp(Math.round((float) scoreSum / count), 20, 96);
 
     List<String> strengths = new ArrayList<>();
-    if (avgWpm >= 95 && avgWpm <= 165) {
-      strengths.add("Tốc độ nói (" + avgWpm + " WPM) ở nhịp vừa phải, dễ nghe.");
+    if (entries.isEmpty()) {
+      strengths.add("Chưa có câu trả lời nào được ghi nhận trong phiên này.");
     } else {
-      strengths.add("Hoàn thành đủ các câu hỏi trong phiên luyện theo đúng ngôn ngữ đã chọn.");
-    }
-    if (totalFillers <= 2) {
-      strengths.add("Ít lặp từ đệm, mạch nói tương đối gọn.");
+      if (avgWpm >= 95 && avgWpm <= 165) {
+        strengths.add("Tốc độ nói (" + avgWpm + " WPM) ở nhịp vừa phải, dễ nghe.");
+      } else {
+        strengths.add("Hoàn thành đủ các câu hỏi trong phiên luyện theo đúng ngôn ngữ đã chọn.");
+      }
+      if (totalFillers <= 2) {
+        strengths.add("Ít lặp từ đệm, mạch nói tương đối gọn.");
+      }
     }
 
     List<String> improvements = new ArrayList<>();

@@ -23,8 +23,10 @@
           <link rel="stylesheet" href="/css/robot-control.css">
           <link rel="stylesheet" href="/css/microphone.css">
 
-          <meta name="_csrf" content="${_csrf.token}" />
-          <meta name="_csrf_header" content="${_csrf.headerName}" />
+          <c:if test="${not empty _csrf}">
+            <meta name="_csrf" content="${_csrf.token}" />
+            <meta name="_csrf_header" content="${_csrf.headerName}" />
+          </c:if>
         </head>
 
         <body class="lp-page">
@@ -73,7 +75,7 @@
                                   <td class="ps-4 font-mono-tabular">${itemConversation.id}</td>
                                   <td>
                                     <c:if test="${not empty itemConversation.chatHistory}">
-                                      ${itemConversation.chatHistory.get(0).question}
+                                      <c:out value="${itemConversation.chatHistory.get(0).question}" />
                                     </c:if>
                                     <c:if test="${empty itemConversation.chatHistory}">
                                       Chưa có câu hỏi nào trong phiên này
@@ -83,9 +85,14 @@
                                     <a href="/page/conversation/view/${itemConversation.id}" class="rm-btn-view">
                                       Mở lại
                                     </a>
-                                    <a href="/page/conversation/delete/${itemConversation.id}" class="rm-btn-delete">
-                                      Xóa
-                                    </a>
+                                    <form method="post" action="/page/conversation/delete/${itemConversation.id}" class="d-inline">
+                                      <c:if test="${not empty _csrf}">
+                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                                      </c:if>
+                                      <button type="submit" class="rm-btn-delete">
+                                        Xóa
+                                      </button>
+                                    </form>
                                   </td>
                                 </tr>
                               </c:forEach>
@@ -97,9 +104,12 @@
                       <div class="rm-sidebar-pagination">
                         <nav aria-label="Phân trang lịch sử hội thoại">
                           <ul class="pagination justify-content-center">
-                            <li class="page-item">
-                              <a class="${1 eq currentPage ? 'page-link disabled' : 'page-link'}"
-                                href="/page/conversation?page=${currentPage - 1}" aria-label="Trang trước">
+                            <li class="${currentPage <= 1 ? 'page-item disabled' : 'page-item'}">
+                              <a class="${currentPage <= 1 ? 'page-link disabled' : 'page-link'}"
+                                href="/page/conversation?page=${currentPage > 1 ? currentPage - 1 : 1}"
+                                aria-label="Trang trước"
+                                aria-disabled="${currentPage <= 1 ? 'true' : 'false'}"
+                                tabindex="${currentPage <= 1 ? '-1' : '0'}">
                                 <span aria-hidden="true">&laquo;</span>
                               </a>
                             </li>
@@ -111,9 +121,12 @@
                                 </li>
                               </c:forEach>
                             </c:if>
-                            <li class="page-item">
+                            <li class="${currentPage >= totalPage ? 'page-item disabled' : 'page-item'}">
                               <a class="${currentPage >= totalPage ? 'page-link disabled' : 'page-link'}"
-                                href="/page/conversation?page=${currentPage + 1}" aria-label="Trang sau">
+                                href="/page/conversation?page=${currentPage < totalPage ? currentPage + 1 : (totalPage > 0 ? totalPage : 1)}"
+                                aria-label="Trang sau"
+                                aria-disabled="${currentPage >= totalPage ? 'true' : 'false'}"
+                                tabindex="${currentPage >= totalPage ? '-1' : '0'}">
                                 <span aria-hidden="true">&raquo;</span>
                               </a>
                             </li>
@@ -136,9 +149,9 @@
                 </div>
 
                 <div class="lp-footer-links">
-                  <a href="/?view=home">Trang chủ</a>
+                  <a href="/">Trang chủ</a>
+                  <a href="/chat">Phòng luyện nhanh</a>
                   <a href="/interview">Phòng phỏng vấn</a>
-                  <a href="/?view=scoring">Cách chấm điểm</a>
                   <a href="/page/conversation">Lịch sử</a>
                 </div>
               </div>

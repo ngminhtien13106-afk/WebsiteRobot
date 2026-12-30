@@ -881,6 +881,7 @@ h5,
   font-weight: 600;
   text-decoration: none;
   margin-left: 6px;
+  cursor: pointer;
 }
 
 .rm-btn-delete:hover {

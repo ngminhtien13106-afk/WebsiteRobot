@@ -8,8 +8,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
 
 @Entity
 public class Conversation {
@@ -18,6 +18,13 @@ public class Conversation {
   private long id;
 
   private LocalDateTime createdAt;
+
+  @PrePersist
+  protected void onCreate() {
+    if (this.createdAt == null) {
+      this.createdAt = LocalDateTime.now();
+    }
+  }
   // CascadeType.ALL Lan truyền các thao tác từ cha sang con
   // orphanRemoval = true Xóa ChatHistory khi bị loại khỏi danh sách của
   // Conversation

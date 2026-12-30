@@ -6,7 +6,7 @@
         <header class="lp-header">
           <div class="lp-container">
             <nav class="lp-nav" aria-label="Điều hướng chính">
-              <button type="button" class="lp-brand" data-switch-panel="home">
+              <a href="/" class="lp-brand">
                 <span class="lp-brand-mark" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <rect x="2" y="5" width="2" height="6" rx="1" fill="currentColor" />
@@ -15,7 +15,7 @@
                   </svg>
                 </span>
                 <span>LingoPrep</span>
-              </button>
+              </a>
 
               <ul class="lp-nav-links" id="lpNavMenu">
                 <li>

@@ -28,11 +28,14 @@ public class OllamaInterviewClient {
   public record GenerationResult(String text, String modelUsed) {
   }
 
+  private static final long MODEL_MISSING_CACHE_MS = 5 * 60 * 1000L;
+
   private final HttpClient httpClient;
   private final ObjectMapper objectMapper;
   private final String apiUrl;
   private final String interviewModel;
   private final String evaluationModel;
+  private volatile long interviewModelMissingUntil = 0L;
 
   public OllamaInterviewClient(
       @Value("${ollama.api.url:http://localhost:11434}") String apiUrl,
@@ -58,13 +61,21 @@ public class OllamaInterviewClient {
         "num_ctx", 4096,
         "num_predict", 180);
 
-    try {
-      String raw = callChat(interviewModel, messages, options, null, Duration.ofSeconds(45));
-      return new GenerationResult(cleanSpokenReply(raw), interviewModel);
-    } catch (ModelNotFoundException e) {
-      String raw = callChat(evaluationModel, messages, options, null, Duration.ofSeconds(45));
-      return new GenerationResult(cleanSpokenReply(raw), evaluationModel);
+    boolean useFallbackDirectly = !interviewModel.equals(evaluationModel)
+        && System.currentTimeMillis() < interviewModelMissingUntil;
+
+    if (!useFallbackDirectly) {
+      try {
+        String raw = callChat(interviewModel, messages, options, null, Duration.ofSeconds(45));
+        interviewModelMissingUntil = 0L;
+        return new GenerationResult(cleanSpokenReply(raw), interviewModel);
+      } catch (ModelNotFoundException e) {
+        interviewModelMissingUntil = System.currentTimeMillis() + MODEL_MISSING_CACHE_MS;
+      }
     }
+
+    String raw = callChat(evaluationModel, messages, options, null, Duration.ofSeconds(45));
+    return new GenerationResult(cleanSpokenReply(raw), evaluationModel);
   }
 
   public JsonNode generateEvaluationJson(List<Map<String, String>> messages) {

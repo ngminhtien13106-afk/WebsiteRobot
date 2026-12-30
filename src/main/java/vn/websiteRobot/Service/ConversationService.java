@@ -1,6 +1,6 @@
 package vn.websiteRobot.Service;
 
-import java.util.List;
+import java.time.LocalDateTime;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,9 +22,14 @@ public class ConversationService {
     return this.conversationRepository.findAll(pageable);
   }
 
+  public boolean existsById(Long id) {
+    return id != null && this.conversationRepository.existsById(id);
+  }
+
   public Long createConversation() {
 
     Conversation conversation = new Conversation();
+    conversation.setCreatedAt(LocalDateTime.now());
 
     Conversation savedConversation = conversationRepository.save(conversation);
 

@@ -20,6 +20,6 @@ public class SupertonicSpeechProvider implements SpeechSynthesisProvider {
 
   @Override
   public byte[] synthesize(String text, String languageCode, double speed) {
-    return ttsService.generateSpeech(text, languageCode);
+    return ttsService.generateSpeech(text, languageCode, speed);
   }
 }

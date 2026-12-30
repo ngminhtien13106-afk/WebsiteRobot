@@ -469,6 +469,14 @@ document.addEventListener("DOMContentLoaded", async function () {
                 `/api/robot/chat/history?conversationId=${conversationId}`
             );
 
+            if (response.status === 404) {
+                // Phiên lưu trong localStorage đã bị xóa khỏi DB -> tự tạo phiên mới
+                localStorage.removeItem("conversationId");
+                conversationId = null;
+                await createConversation();
+                return;
+            }
+
             if (!response.ok) {
                 throw new Error("HTTP " + response.status);
             }
@@ -528,15 +536,15 @@ document.addEventListener("DOMContentLoaded", async function () {
             chatDisplay.innerHTML = `
     <div class="chat-welcome" id="chatWelcome">
         <div class="welcome-avatar">
-            <i class="bi bi-robot"></i>
+            <i class="bi bi-soundwave"></i>
         </div>
-        <h3>Xin chào! Tôi là RoboMate 👋</h3>
+        <h3>Sẵn sàng bắt đầu buổi luyện nói</h3>
         <p>
-            Tôi có thể giúp bạn luyện tập tiếng Việt,
-            English, 日本語 và 한국어...
+            Chọn ngôn ngữ ở cột trái, bấm micro để trả lời trực tiếp bằng Tiếng Việt,
+            English, 日本語 hoặc 한국어.
         </p>
         <span class="welcome-hint">
-            Hãy bắt đầu bằng một câu hỏi bất kỳ nhé!
+            Nhập câu trả lời hoặc bấm micro bên dưới để bắt đầu ngay.
         </span>
     </div>
 `;
@@ -727,6 +735,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             audioQueue.stop();
             console.error("Lỗi gửi tin nhắn streaming:", error);
 
+            if (error && String(error.message || "").includes("Conversation not found")) {
+                localStorage.removeItem("conversationId");
+                conversationId = null;
+                await createConversation();
+            }
+
             if (!receivedAnyToken) {
                 addMessage("Không thể kết nối đến Robot!", "robot", currentResponseLang);
             }
@@ -747,7 +761,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         wrapper.className = "chat-message robot-message";
         label.className = "message-sender";
-        label.textContent = "RoboMate";
+        label.textContent = "LingoPrep";
         bubble.className = "chat-bubble chat-bubble-robot";
 
         const msgLang = responseLanguage || selectedResponseLanguage || "English";
@@ -894,12 +908,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         wrapper.innerHTML = `
             <div class="robot-avatar">
-                <i class="bi bi-robot"></i>
+                <i class="bi bi-soundwave"></i>
             </div>
 
             <div class="robot-message-content">
                 <span class="message-sender">
-                    RoboMate
+                    LingoPrep
                     <span class="thinking-text">đang suy nghĩ</span>
                 </span>
 

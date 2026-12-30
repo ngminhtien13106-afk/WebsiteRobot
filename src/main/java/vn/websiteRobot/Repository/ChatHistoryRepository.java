@@ -10,7 +10,7 @@ import vn.websiteRobot.Domain.ChatHistory;
 public interface ChatHistoryRepository
     extends JpaRepository<ChatHistory, Long> {
 
-  List<ChatHistory> findByConversation_IdOrderByCreatedAtAsc(
+  List<ChatHistory> findByConversation_IdOrderByCreatedAtAscIdAsc(
       Long conversationId);
 
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -25,17 +26,25 @@ public class ConversationController {
 
   @RequestMapping("/page/conversation")
   public String showConversationPage(Model model, @RequestParam(name = "page", defaultValue = "1") int page) {
-    Pageable pageable = PageRequest.of(page - 1, 10);
+    int safePage = Math.max(1, page);
+    Pageable pageable = PageRequest.of(safePage - 1, 10);
     Page<Conversation> pagesize = conversationService.getAllConversation(pageable);
+
+    int totalPages = pagesize.getTotalPages();
+    if (totalPages > 0 && safePage > totalPages) {
+      safePage = totalPages;
+      pagesize = conversationService.getAllConversation(PageRequest.of(safePage - 1, 10));
+    }
+
     List<Conversation> listConver = pagesize.getContent();
-    model.addAttribute("currentPage", page);
+    model.addAttribute("currentPage", safePage);
     model.addAttribute("AllConversations", listConver);
-    model.addAttribute("totalPage", pagesize.getTotalPages());
+    model.addAttribute("totalPage", totalPages);
 
     return "client/ConversationPage/conversationPage";
   }
 
-  @RequestMapping("/page/conversation/delete/{id}")
+  @PostMapping("/page/conversation/delete/{id}")
   public String deleteConversationPage(@PathVariable("id") Long id) {
     conversationService.deleteConversation(id);
     return "redirect:/page/conversation";
@@ -46,8 +55,12 @@ public class ConversationController {
       @PathVariable("id") Long id,
       Model model) {
 
+    if (!conversationService.existsById(id)) {
+      return "redirect:/page/conversation";
+    }
+
     model.addAttribute("conversationId", id);
 
-    return "client/homePage/homePage";
+    return "client/chat/chat";
   }
 }

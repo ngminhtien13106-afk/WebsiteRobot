@@ -43,7 +43,7 @@
           </p>
 
           <span class="welcome-hint">
-            Bạn cũng có thể chọn một kịch bản mẫu phía trên để mở đầu nhanh.
+            Nhập câu trả lời hoặc bấm micro bên dưới để bắt đầu ngay.
           </span>
         </div>
 
@@ -56,7 +56,7 @@
                 <span class="message-name">Bạn</span>
 
                 <div class="chat-bubble chat-bubble-user">
-                  <p>${item.question}</p>
+                  <p><c:out value="${item.question}" /></p>
                 </div>
               </div>
 
@@ -78,7 +78,7 @@
                 <span class="message-name">LingoPrep</span>
 
                 <div class="chat-bubble chat-bubble-robot">
-                  <p class="answerChat">${item.answer}</p>
+                  <p class="answerChat"><c:out value="${item.answer}" /></p>
                 </div>
               </div>
             </div>
@@ -119,7 +119,9 @@
 
         </div>
 
-        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+        <c:if test="${not empty _csrf}">
+          <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+        </c:if>
 
       </form>
 

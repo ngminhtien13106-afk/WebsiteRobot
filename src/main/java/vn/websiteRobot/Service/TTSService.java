@@ -36,12 +36,22 @@ public class TTSService {
   }
 
   public byte[] generateSpeech(String text, String language) {
+    return generateSpeech(text, language, null);
+  }
+
+  public byte[] generateSpeech(String text, String language, Double speed) {
+    if (text == null || text.isBlank()) {
+      throw new IllegalArgumentException("Nội dung cần tổng hợp giọng nói không được để trống");
+    }
 
     try {
       Map<String, Object> requestBody = new HashMap<>();
       requestBody.put("text", text);
       requestBody.put("voice", "M1");
-      requestBody.put("lang", language);
+      requestBody.put("lang", language != null && !language.isBlank() ? language : "vi");
+      if (speed != null && speed > 0) {
+        requestBody.put("speed", speed);
+      }
 
       String jsonBody = objectMapper.writeValueAsString(requestBody);
 

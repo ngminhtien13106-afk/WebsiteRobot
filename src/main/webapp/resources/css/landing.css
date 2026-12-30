@@ -307,6 +307,10 @@ body.lp-page {
   align-items: center;
 }
 
+.lp-hero-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 680px);
+}
+
 .lp-hero-title {
   margin: 0 0 16px;
   font-size: clamp(30px, 3.6vw, 44px);

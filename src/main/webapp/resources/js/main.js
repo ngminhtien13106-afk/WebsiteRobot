@@ -1,64 +1,49 @@
 
-if (typeof window.jQuery !== "undefined") {
+document.addEventListener("DOMContentLoaded", function () {
+    // Mobile navigation toggle (#lpNavToggle -> #lpNavMenu)
+    const navToggle = document.getElementById("lpNavToggle");
+    const navMenu = document.getElementById("lpNavMenu");
 
-// Ngôn ngữ robot trả lời
+    if (navToggle && navMenu) {
+        navToggle.addEventListener("click", function () {
+            const isOpen = navMenu.classList.toggle("is-open");
+            navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
 
-
-const languageOptions = $('.language-option');
-
-// Khôi phục ngôn ngữ đã chọn
-const savedLanguage =
-    localStorage.getItem('responseLanguage') || 'English';
-
-// Cập nhật trạng thái active
-languageOptions.each(function() {
-
-    const option = $(this);
-
-    if (option.data('language') === savedLanguage) {
-        option.addClass('active');
-    } else {
-        option.removeClass('active');
+        navMenu.querySelectorAll("a.lp-nav-item").forEach(function (link) {
+            link.addEventListener("click", function () {
+                navMenu.classList.remove("is-open");
+                navToggle.setAttribute("aria-expanded", "false");
+            });
+        });
     }
 
+    // Active menu state
+    const currentUrlMenu = window.location.pathname;
+    if (navMenu) {
+        navMenu.querySelectorAll("a.lp-nav-item").forEach(function (link) {
+            const href = link.getAttribute("href");
+            const isViewingChat = currentUrlMenu.startsWith("/page/conversation/view/") && href === "/chat";
+            const isExactMatch = href === currentUrlMenu;
+            link.classList.toggle("is-active", isExactMatch || isViewingChat);
+        });
+    }
+
+    // Chỉ gắn bộ chọn ngôn ngữ ở đây khi không có chatRobot-control.js quản lý (#chatInputForm)
+    if (!document.getElementById("chatInputForm") && typeof window.jQuery !== "undefined") {
+        const languageOptions = $(".language-option");
+        const savedLanguage = localStorage.getItem("responseLanguage") || "English";
+
+        languageOptions.each(function () {
+            const option = $(this);
+            option.toggleClass("active", option.data("language") === savedLanguage);
+        });
+
+        languageOptions.on("click", function () {
+            const selectedLanguage = $(this).data("language");
+            localStorage.setItem("responseLanguage", selectedLanguage);
+            languageOptions.removeClass("active");
+            $(this).addClass("active");
+        });
+    }
 });
-
-// Xử lý khi người dùng chọn ngôn ngữ
-languageOptions.on('click', function() {
-
-    const selectedLanguage = $(this).data('language');
-
-    // Lưu ngôn ngữ vào LocalStorage
-    localStorage.setItem(
-        'responseLanguage',
-        selectedLanguage
-    );
-
-    // Cập nhật active
-    languageOptions.removeClass('active');
-
-    $(this).addClass('active');
-
-    console.log('Selected language:', selectedLanguage);
-
-});
-  
-// active menu
-
-const menuOptions = $('.lp-nav-links');
-
-    const currentUrlMenu = window.location.pathname; 
-
-    menuOptions.find('a.lp-nav-item').each(function() { 
-        const link = $(this); 
-        const href = link.attr('href'); 
-
-        if(href === currentUrlMenu){ 
-            link.addClass('is-active'); 
-        }
-        else{ 
-            link.removeClass('is-active');
-        }
-    });
-
-}

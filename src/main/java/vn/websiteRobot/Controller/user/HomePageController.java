@@ -1,13 +1,16 @@
 package vn.websiteRobot.Controller.user;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,6 +58,10 @@ public class HomePageController {
   public List<ChatHistoryResponse> getChatHistory(
       @RequestParam Long conversationId) {
 
+    if (!conversationService.existsById(conversationId)) {
+      throw new NoSuchElementException("Conversation not found");
+    }
+
     return chatHistoryService
         .getChatHistory(conversationId)
         .stream()
@@ -71,6 +78,10 @@ public class HomePageController {
       @RequestParam("messageContent") String message,
       @RequestParam("conversationId") Long conversationId,
       @RequestParam("responseLanguage") String responseLanguage) {
+
+    if (!conversationService.existsById(conversationId)) {
+      throw new NoSuchElementException("Conversation not found");
+    }
 
     List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
     String answer = modelQwenService.chat(message, responseLanguage, history);
@@ -90,13 +101,20 @@ public class HomePageController {
    * gọi TTS sớm
    * - event "done": hoàn tất và đã lưu lịch sử hội thoại
    */
-  @PostMapping(value = "/api/robot/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  @PostMapping(value = "/api/robot/chat/stream", produces = "text/event-stream;charset=UTF-8")
   public SseEmitter streamMessage(
       @RequestParam("messageContent") String message,
       @RequestParam("conversationId") Long conversationId,
       @RequestParam("responseLanguage") String responseLanguage) {
 
-    SseEmitter emitter = new SseEmitter(180_000L);
+    SseEmitter emitter = new SseEmitter(180_000L) {
+      @Override
+      protected void extendResponse(ServerHttpResponse outputMessage) {
+        super.extendResponse(outputMessage);
+        outputMessage.getHeaders().setContentType(
+            new MediaType("text", "event-stream", StandardCharsets.UTF_8));
+      }
+    };
     AtomicBoolean disconnected = new AtomicBoolean(false);
 
     emitter.onCompletion(() -> disconnected.set(true));
@@ -111,6 +129,13 @@ public class HomePageController {
       AtomicInteger sentenceIndex = new AtomicInteger(0);
 
       try {
+        if (message == null || message.isBlank()) {
+          throw new IllegalArgumentException("Tin nhắn không được để trống");
+        }
+        if (!conversationService.existsById(conversationId)) {
+          throw new NoSuchElementException("Conversation not found");
+        }
+
         List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
         String fullAnswer = modelQwenService.streamChat(message, responseLanguage, history, token -> {
           if (disconnected.get()) {

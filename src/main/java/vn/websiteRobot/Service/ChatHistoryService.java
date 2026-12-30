@@ -1,11 +1,10 @@
 package vn.websiteRobot.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-
 
 import vn.websiteRobot.Domain.ChatHistory;
 import vn.websiteRobot.Domain.Conversation;
@@ -33,21 +32,20 @@ public class ChatHistoryService {
 
     Conversation conversation = conversationRepository
         .findById(conversationId)
-        .orElseThrow(() -> new RuntimeException("Conversation not found"));
+        .orElseThrow(() -> new NoSuchElementException("Conversation not found"));
 
     ChatHistory chatHistory = new ChatHistory();
 
     chatHistory.setConversation(conversation);
     chatHistory.setQuestion(message);
     chatHistory.setAnswer(answer);
+    chatHistory.setCreatedAt(LocalDateTime.now());
 
     chatHistoryRepository.save(chatHistory);
   }
 
- 
-
   public List<ChatHistory> getChatHistory(Long id) {
-    return this.chatHistoryRepository.findByConversation_IdOrderByCreatedAtAsc(id);
+    return this.chatHistoryRepository.findByConversation_IdOrderByCreatedAtAscIdAsc(id);
   }
 
 }

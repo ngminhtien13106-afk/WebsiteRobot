@@ -31,6 +31,8 @@ import vn.websiteRobot.Service.interview.InterviewQuestionBank.FrameworkQuestion
 public class InterviewSessionService {
 
   private static final int MAX_RECENT_TURNS = 8;
+  private static final long SESSION_TTL_MS = 2 * 60 * 60 * 1000L; // 2 giờ
+  private static final int MAX_ACTIVE_SESSIONS = 200;
 
   private static final class SessionState {
     final String sessionId;
@@ -47,6 +49,7 @@ public class InterviewSessionService {
     int currentIndex = 0;
     boolean followUpAskedForCurrent = false;
     boolean completed = false;
+    volatile long lastAccessedAt = System.currentTimeMillis();
     final List<Map<String, String>> recentMessages = new ArrayList<>();
     final List<AnsweredEntry> answeredEntries = new ArrayList<>();
     InterviewReportDto lastReport;
@@ -102,6 +105,7 @@ public class InterviewSessionService {
   }
 
   public InterviewTurnResponse startSession(StartInterviewRequest req) {
+    evictExpiredSessions();
     String industry = questionBank.normalizeIndustry(req.industry());
     String level = normalizeLevel(req.level());
     String language = questionBank.normalizeLanguage(req.language());
@@ -269,27 +273,22 @@ public class InterviewSessionService {
       QuestionReviewDto newReview = evaluationService.evaluateSingleRetry(
           state.industry, state.level, state.language, updatedEntry);
 
+      boolean reviewFound = false;
       List<QuestionReviewDto> updatedReviews = new ArrayList<>();
       for (QuestionReviewDto r : state.lastReport.questionReviews()) {
         if (r.questionId().equals(targetQ.id())) {
           updatedReviews.add(newReview);
+          reviewFound = true;
         } else {
           updatedReviews.add(r);
         }
       }
+      if (!reviewFound) {
+        updatedReviews.add(newReview);
+      }
 
-      int avgScore = (int) Math.round(updatedReviews.stream()
-          .mapToInt(QuestionReviewDto::score)
-          .average()
-          .orElse(state.lastReport.overallScore()));
-
-      InterviewReportDto old = state.lastReport;
-      state.lastReport = new InterviewReportDto(
-          old.sessionId(), old.industry(), old.level(), old.language(), old.personality(),
-          avgScore, old.starScores(), old.relevanceScore(), old.fluencyScore(),
-          old.averageWpm(), old.totalFillerCount(), old.fillerCounts(),
-          old.languageStyleNote(), old.strengths(), old.improvements(),
-          updatedReviews, old.evaluatedByAi(), old.createdAt());
+      state.lastReport = evaluationService.recalculateReportAfterRetry(
+          state.lastReport, state.answeredEntries, updatedReviews);
       return state.lastReport;
     }
 
@@ -460,10 +459,26 @@ public class InterviewSessionService {
   }
 
   private SessionState requireSession(String sessionId) {
+    evictExpiredSessions();
     if (sessionId == null || !sessions.containsKey(sessionId)) {
       throw new IllegalArgumentException("Phiên phỏng vấn không tồn tại hoặc đã hết hạn. Vui lòng bắt đầu phiên mới.");
     }
-    return sessions.get(sessionId);
+    SessionState state = sessions.get(sessionId);
+    state.lastAccessedAt = System.currentTimeMillis();
+    return state;
+  }
+
+  private void evictExpiredSessions() {
+    long cutoff = System.currentTimeMillis() - SESSION_TTL_MS;
+    sessions.entrySet().removeIf(entry -> entry.getValue().lastAccessedAt < cutoff);
+    if (sessions.size() > MAX_ACTIVE_SESSIONS) {
+      sessions.entrySet().stream()
+          .sorted((a, b) -> Long.compare(a.getValue().lastAccessedAt, b.getValue().lastAccessedAt))
+          .limit(sessions.size() - MAX_ACTIVE_SESSIONS)
+          .map(Map.Entry::getKey)
+          .toList()
+          .forEach(sessions::remove);
+    }
   }
 
   private Long tryCreateConversation() {

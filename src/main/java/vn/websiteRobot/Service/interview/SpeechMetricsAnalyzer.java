@@ -87,7 +87,8 @@ public class SpeechMetricsAnalyzer {
       return counts;
     }
 
-    String lower = text.toLowerCase(Locale.ROOT);
+    String workingText = text.toLowerCase(Locale.ROOT);
+    boolean cjkNoSpaces = "ja-JP".equals(language);
     List<String> fillers = switch (language == null ? "vi-VN" : language) {
       case "en-US" -> EN_FILLERS;
       case "ja-JP" -> JA_FILLERS;
@@ -95,30 +96,48 @@ public class SpeechMetricsAnalyzer {
       default -> VI_FILLERS;
     };
 
-    for (String filler : fillers) {
-      int hit = countOccurrences(lower, filler, "ja-JP".equals(language));
+    // Duyệt từ cụm dài đến ngắn và xóa vùng đã khớp để tránh đếm trùng (vd: "あの" trong "あのー")
+    List<String> sortedFillers = fillers.stream()
+        .sorted((a, b) -> Integer.compare(b.length(), a.length()))
+        .toList();
+
+    for (String filler : sortedFillers) {
+      Pattern pattern = buildPhrasePattern(filler, cjkNoSpaces);
+      Matcher m = pattern.matcher(workingText);
+      StringBuilder masked = new StringBuilder();
+      int hit = 0;
+      while (m.find()) {
+        hit++;
+        m.appendReplacement(masked, " ");
+      }
       if (hit > 0) {
+        m.appendTail(masked);
+        workingText = masked.toString();
         counts.put(filler, hit);
       }
     }
     return counts;
   }
 
-  private int countOccurrences(String lowerText, String phrase, boolean cjkNoSpaces) {
-    Pattern pattern;
+  private Pattern buildPhrasePattern(String phrase, boolean cjkNoSpaces) {
     if (cjkNoSpaces) {
-      pattern = Pattern.compile(Pattern.quote(phrase));
-    } else {
-      pattern = Pattern.compile(
-          "(?<![\\p{L}\\p{N}])" + Pattern.quote(phrase) + "(?![\\p{L}\\p{N}])",
-          Pattern.UNICODE_CHARACTER_CLASS);
+      return Pattern.compile(Pattern.quote(phrase));
     }
-    Matcher m = pattern.matcher(lowerText);
-    int count = 0;
-    while (m.find()) {
-      count++;
+    return Pattern.compile(
+        "(?<![\\p{L}\\p{N}])" + Pattern.quote(phrase) + "(?![\\p{L}\\p{N}])",
+        Pattern.UNICODE_CHARACTER_CLASS);
+  }
+
+  private int countMarkerOccurrences(String text, List<String> markers, boolean wordBoundary) {
+    int total = 0;
+    for (String marker : markers) {
+      Pattern p = buildPhrasePattern(marker, !wordBoundary);
+      Matcher m = p.matcher(text);
+      while (m.find()) {
+        total++;
+      }
     }
-    return count;
+    return total;
   }
 
   public String evaluateLanguageStyle(String text, String language, int wpm, int totalFillers) {
@@ -130,21 +149,21 @@ public class SpeechMetricsAnalyzer {
 
     return switch (language == null ? "vi-VN" : language) {
       case "ja-JP" -> {
-        long keigoHits = JA_KEIGO_MARKERS.stream().filter(text::contains).count();
+        int keigoHits = countMarkerOccurrences(text, JA_KEIGO_MARKERS, false);
         if (keigoHits >= 2) {
           yield "Tiếng Nhật dùng thể lịch sự (です・ます / kính ngữ cơ bản) khá ổn định.";
         }
         yield "Tiếng Nhật cần tăng mức lịch sự (dùng đều です・ます và kính ngữ như いたしました / おります).";
       }
       case "en-US" -> {
-        long verbHits = EN_ACTION_VERBS.stream().filter(lower::contains).count();
+        int verbHits = countMarkerOccurrences(lower, EN_ACTION_VERBS, true);
         if (verbHits >= 2) {
           yield "Tiếng Anh có sử dụng động từ hành động trực diện (action verbs), mạch trình bày rõ.";
         }
         yield "Tiếng Anh nên thay cụm chung chung bằng động từ hành động mạnh (built, resolved, reduced, led...).";
       }
       case "ko-KR" -> {
-        long politeHits = KO_POLITE_MARKERS.stream().filter(text::contains).count();
+        int politeHits = countMarkerOccurrences(text, KO_POLITE_MARKERS, false);
         if (politeHits >= 2) {
           yield "Tiếng Hàn duy trì tốt đuôi câu trang trọng (합니다체 / 존댓말) phù hợp phỏng vấn.";
         }
