@@ -70,8 +70,7 @@ public class InterviewController {
   @ResponseBody
   public ResponseEntity<List<FrameworkQuestion>> previewQuestions(
       @RequestParam(defaultValue = "IT") String industry,
-      @RequestParam(defaultValue = "vi-VN") String language,
-      @RequestParam(defaultValue = "FRESHER") String level) {
-    return ResponseEntity.ok(interviewSessionService.previewQuestions(industry, language, level));
+      @RequestParam(defaultValue = "vi-VN") String language) {
+    return ResponseEntity.ok(interviewSessionService.previewQuestions(industry, language));
   }
 }

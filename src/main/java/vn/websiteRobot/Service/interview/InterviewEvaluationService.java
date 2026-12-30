@@ -48,9 +48,7 @@ public class InterviewEvaluationService {
   public InterviewReportDto evaluateSession(
       String sessionId,
       String industry,
-      String level,
       String language,
-      String personality,
       List<AnsweredEntry> entries) {
 
     Map<String, Integer> aggregatedFillers = new LinkedHashMap<>();
@@ -69,7 +67,7 @@ public class InterviewEvaluationService {
     try {
       if (!entries.isEmpty()) {
         return evaluateWithOllama(
-            sessionId, industry, level, language, personality,
+            sessionId, industry, language,
             entries, avgWpm, totalFillers, aggregatedFillers, heuristicStyleNote);
       }
     } catch (Exception ignored) {
@@ -77,18 +75,17 @@ public class InterviewEvaluationService {
     }
 
     return evaluateFallback(
-        sessionId, industry, level, language, personality,
+        sessionId, industry, language,
         entries, avgWpm, totalFillers, aggregatedFillers, heuristicStyleNote);
   }
 
   public QuestionReviewDto evaluateSingleRetry(
       String industry,
-      String level,
       String language,
       AnsweredEntry entry) {
     try {
       InterviewReportDto mini = evaluateWithOllama(
-          "retry", industry, level, language, "STANDARD",
+          "retry", industry, language,
           List.of(entry),
           entry.metrics().wpm(),
           entry.metrics().totalFillerCount(),
@@ -147,7 +144,7 @@ public class InterviewEvaluationService {
         .orElse(old.overallScore()));
 
     return new InterviewReportDto(
-        old.sessionId(), old.industry(), old.level(), old.language(), old.personality(),
+        old.sessionId(), old.industry(), old.language(),
         avgScore, updatedStar, updatedRelevance, updatedFluency,
         avgWpm, totalFillers, aggregatedFillers,
         updatedStyleNote, old.strengths(), old.improvements(),
@@ -157,9 +154,7 @@ public class InterviewEvaluationService {
   private InterviewReportDto evaluateWithOllama(
       String sessionId,
       String industry,
-      String level,
       String language,
-      String personality,
       List<AnsweredEntry> entries,
       int avgWpm,
       int totalFillers,
@@ -215,7 +210,7 @@ public class InterviewEvaluationService {
         ? ""
         : "\n\n" + ragReference + "\n";
 
-    String userPrompt = "Industry: " + industry + ", Level: " + level + ", Interview Language: " + language
+    String userPrompt = "Industry: " + industry + ", Interview Language: " + language
         + "\nAverage WPM: " + avgWpm + ", Total Fillers: " + totalFillers
         + ragSection
         + "\n\nInterview Q&A:\n" + qaBlock;
@@ -286,9 +281,7 @@ public class InterviewEvaluationService {
     return new InterviewReportDto(
         sessionId,
         industry,
-        level,
         language,
-        personality,
         overall,
         star,
         relevance,
@@ -307,9 +300,7 @@ public class InterviewEvaluationService {
   private InterviewReportDto evaluateFallback(
       String sessionId,
       String industry,
-      String level,
       String language,
-      String personality,
       List<AnsweredEntry> entries,
       int avgWpm,
       int totalFillers,
@@ -372,9 +363,7 @@ public class InterviewEvaluationService {
     return new InterviewReportDto(
         sessionId,
         industry,
-        level,
         language,
-        personality,
         overall,
         avgStar,
         relevance,

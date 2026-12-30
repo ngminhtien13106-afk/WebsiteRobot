@@ -89,9 +89,7 @@ public class InterviewSessionService {
     final String sessionId;
     final Long conversationId;
     final String industry;
-    final String level;
     final String language;
-    final String personality;
     final double speechRate;
     final boolean bilingualMode;
     final List<String> jdBullets;
@@ -120,9 +118,7 @@ public class InterviewSessionService {
         String sessionId,
         Long conversationId,
         String industry,
-        String level,
         String language,
-        String personality,
         double speechRate,
         boolean bilingualMode,
         List<String> jdBullets,
@@ -133,9 +129,7 @@ public class InterviewSessionService {
       this.sessionId = sessionId;
       this.conversationId = conversationId;
       this.industry = industry;
-      this.level = level;
       this.language = language;
-      this.personality = personality;
       this.speechRate = speechRate;
       this.bilingualMode = bilingualMode;
       this.jdBullets = jdBullets;
@@ -181,9 +175,7 @@ public class InterviewSessionService {
   public InterviewTurnResponse startSession(StartInterviewRequest req) {
     evictExpiredSessions();
     String industry = questionBank.normalizeIndustry(req.industry());
-    String level = normalizeLevel(req.level());
     String language = questionBank.normalizeLanguage(req.language());
-    String personality = normalizePersonality(req.personality());
     double speechRate = req.speechRate() != null ? req.speechRate() : 1.0;
     boolean bilingual = req.bilingualMode() != null && req.bilingualMode();
 
@@ -191,7 +183,7 @@ public class InterviewSessionService {
     List<String> cvSkills = extractCvSkills(req.cvProfile());
     List<CvProjectDto> cvProjects = extractCvProjects(req.cvProfile());
 
-    List<FrameworkQuestion> bankQuestions = questionBank.getQuestions(industry, language, level);
+    List<FrameworkQuestion> bankQuestions = questionBank.getQuestions(industry, language);
     Map<String, CvProjectDto> projectByQuestionId = new LinkedHashMap<>();
     List<FrameworkQuestion> questions = buildSessionQuestions(
         industry, language, bankQuestions, cvProjects, projectByQuestionId);
@@ -207,7 +199,7 @@ public class InterviewSessionService {
     }
 
     SessionState state = new SessionState(
-        sessionId, conversationId, industry, level, language, personality,
+        sessionId, conversationId, industry, language,
         speechRate, bilingual, jdBullets, cvSkills, cvProjects, projectByQuestionId, questions);
     sessions.put(sessionId, state);
 
@@ -387,9 +379,7 @@ public class InterviewSessionService {
     InterviewReportDto report = evaluationService.evaluateSession(
         state.sessionId,
         state.industry,
-        state.level,
         state.language,
-        state.personality,
         state.answeredEntries);
     state.lastReport = report;
     return report;
@@ -427,7 +417,7 @@ public class InterviewSessionService {
 
     if (state.lastReport != null) {
       QuestionReviewDto newReview = evaluationService.evaluateSingleRetry(
-          state.industry, state.level, state.language, updatedEntry);
+          state.industry, state.language, updatedEntry);
 
       boolean reviewFound = false;
       List<QuestionReviewDto> updatedReviews = new ArrayList<>();
@@ -465,8 +455,8 @@ public class InterviewSessionService {
     }
   }
 
-  public List<FrameworkQuestion> previewQuestions(String industry, String language, String level) {
-    return questionBank.getQuestions(industry, language, level);
+  public List<FrameworkQuestion> previewQuestions(String industry, String language) {
+    return questionBank.getQuestions(industry, language);
   }
 
   // =========================================================
@@ -870,12 +860,6 @@ public class InterviewSessionService {
       default -> "Chỉ trả lời bằng Tiếng Việt lịch sự, xưng 'tôi' và gọi ứng viên là 'bạn'.";
     };
 
-    String personaRule = switch (state.personality) {
-      case "FRIENDLY" -> "Tone: warm, encouraging, supportive for beginners.";
-      case "STRICT" -> "Tone: direct, rigorous, politely challenge vagueness and demand specific metrics or technical proof.";
-      default -> "Tone: neutral, calm, professional recruiter.";
-    };
-
     String jdContext = state.jdBullets.isEmpty()
         ? ""
         : "\nCandidate JD/CV highlights: " + String.join(" | ", state.jdBullets);
@@ -899,9 +883,9 @@ public class InterviewSessionService {
     }
 
     return "/no_think\n"
-        + "You are LingoPrep interviewing a " + state.level + " candidate in " + state.industry + ".\n"
+        + "You are LingoPrep conducting a " + formatDomainLabel(state.industry, "en-US") + " job interview.\n"
         + langRule + "\n"
-        + personaRule + "\n"
+        + "Tone: neutral, professional recruiter going straight into domain expertise and real CV projects.\n"
         + "Constraints: Max 2-3 short spoken sentences. Ask exactly ONE question. Plain text only, no markdown, no emojis."
         + jdContext
         + antiRepeatBlock;
@@ -1132,13 +1116,54 @@ public class InterviewSessionService {
   }
 
   private String buildOpeningQuestion(SessionState state, FrameworkQuestion firstQ) {
+    boolean isGeneral = "GENERAL".equals(state.industry);
+    String domainLabel = formatDomainLabel(state.industry, state.language);
+
     String greeting = switch (state.language) {
-      case "en-US" -> "Hello, welcome to your " + state.level.toLowerCase(Locale.ROOT) + " interview session. ";
-      case "ja-JP" -> "こんにちは、本日の模擬面接を始めます。";
-      case "ko-KR" -> "안녕하세요, 오늘 모의 면접을 시작하겠습니다. ";
-      default -> "Chào bạn, chúng ta bắt đầu buổi phỏng vấn vị trí " + state.level + " nhé. ";
+      case "en-US" -> isGeneral
+          ? "Hello, let's begin the interview. "
+          : "Hello, let's begin the " + domainLabel + " interview. ";
+      case "ja-JP" -> isGeneral
+          ? "こんにちは、面接を始めましょう。"
+          : "こんにちは、" + domainLabel + "の面接を始めましょう。";
+      case "ko-KR" -> isGeneral
+          ? "안녕하세요, 면접을 시작하겠습니다. "
+          : "안녕하세요, " + domainLabel + " 면접을 시작하겠습니다. ";
+      default -> isGeneral
+          ? "Chào bạn, chúng ta bắt đầu buổi phỏng vấn nhé. "
+          : "Chào bạn, chúng ta bắt đầu buổi phỏng vấn lĩnh vực " + domainLabel + " nhé. ";
     };
     return greeting + firstQ.questionText();
+  }
+
+  private String formatDomainLabel(String industry, String language) {
+    String norm = industry == null ? "GENERAL" : industry.trim().toUpperCase(Locale.ROOT);
+    return switch (language) {
+      case "en-US" -> switch (norm) {
+        case "IT" -> "IT & Software Engineering";
+        case "MARKETING" -> "Marketing & Sales";
+        case "ADMIN_CS" -> "Administration & Customer Service";
+        default -> "general";
+      };
+      case "ja-JP" -> switch (norm) {
+        case "IT" -> "IT・開発";
+        case "MARKETING" -> "マーケティング・営業";
+        case "ADMIN_CS" -> "事務・カスタマーサポート";
+        default -> "総合";
+      };
+      case "ko-KR" -> switch (norm) {
+        case "IT" -> "IT·개발";
+        case "MARKETING" -> "마케팅·영업";
+        case "ADMIN_CS" -> "행정·고객지원";
+        default -> "종합";
+      };
+      default -> switch (norm) {
+        case "IT" -> "IT / Lập trình";
+        case "MARKETING" -> "Kinh doanh / Marketing";
+        case "ADMIN_CS" -> "Hành chính / CSKH";
+        default -> "tổng hợp";
+      };
+    };
   }
 
   private String buildClosingMessage(String language) {
@@ -1230,24 +1255,5 @@ public class InterviewSessionService {
     } catch (Exception ignored) {
       // Không chặn phiên phỏng vấn nếu DB tạm thời chưa chạy
     }
-  }
-
-  private String normalizeLevel(String level) {
-    if (level == null) return "FRESHER";
-    return switch (level.trim().toUpperCase(Locale.ROOT)) {
-      case "INTERN" -> "INTERN";
-      case "JUNIOR" -> "JUNIOR";
-      case "SENIOR" -> "SENIOR";
-      default -> "FRESHER";
-    };
-  }
-
-  private String normalizePersonality(String personality) {
-    if (personality == null) return "STANDARD";
-    return switch (personality.trim().toUpperCase(Locale.ROOT)) {
-      case "FRIENDLY" -> "FRIENDLY";
-      case "STRICT" -> "STRICT";
-      default -> "STANDARD";
-    };
   }
 }

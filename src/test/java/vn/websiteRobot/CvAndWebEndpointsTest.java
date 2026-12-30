@@ -202,7 +202,7 @@ class CvAndWebEndpointsTest {
 
     // 1. POST /api/cv/extract-and-summarize (upload file .txt) -> fallback 5-7 ý, có skills & projects & RAG chunks
     MockMultipartFile file = new MockMultipartFile(
-        "file", "cv-fresher-java.txt", "text/plain", sampleCv.getBytes(StandardCharsets.UTF_8));
+        "file", "cv-backend-java.txt", "text/plain", sampleCv.getBytes(StandardCharsets.UTF_8));
 
     mockMvc.perform(multipart("/api/cv/extract-and-summarize")
         .file(file)
@@ -292,16 +292,15 @@ class CvAndWebEndpointsTest {
 
     mockMvc.perform(get("/api/interview/questions")
         .param("industry", "IT")
-        .param("language", "vi-VN")
-        .param("level", "FRESHER"))
+        .param("language", "vi-VN"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(4)));
 
-    // Start interview
+    // Start interview (giữ tương thích nếu payload cũ vẫn có field lạ nhờ @JsonIgnoreProperties)
     MvcResult startRes = mockMvc.perform(post("/api/interview/start")
         .contentType(MediaType.APPLICATION_JSON)
         .content("""
-            {"industry":"IT","level":"FRESHER","language":"vi-VN","persona":"STANDARD","speechRate":1.0,"saveToHistory":false,"jdText":"Spring Boot MySQL REST API"}
+            {"industry":"IT","language":"vi-VN","speechRate":1.0,"bilingualMode":false,"jdSummary":"Spring Boot MySQL REST API"}
             """))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.sessionId", notNullValue()))
@@ -311,6 +310,7 @@ class CvAndWebEndpointsTest {
 
     JsonNode startJson = objectMapper.readTree(startRes.getResponse().getContentAsString(StandardCharsets.UTF_8));
     String sessionId = startJson.path("sessionId").asText();
+    assertFalse(startJson.path("robotMessage").asText().toUpperCase().contains("FRESHER"));
 
     // Trả lời 1 lượt (Q1 main -> Q1 follow-up)
     String ansReq = objectMapper.writeValueAsString(Map.of(

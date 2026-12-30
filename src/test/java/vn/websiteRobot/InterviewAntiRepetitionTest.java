@@ -113,13 +113,17 @@ class InterviewAntiRepetitionTest {
 
     // Start -> Q1 main (index 0, 1-based state = 1, followUp = false)
     InterviewTurnResponse start = service.startSession(new StartInterviewRequest(
-        "IT", "FRESHER", "vi-VN", "STANDARD", 1.0, false,
+        "IT", "vi-VN", 1.0, false,
         "Spring Boot, MySQL, Redis caching, REST API", null, null));
 
     assertEquals(0, start.questionIndex());
     assertEquals(4, start.totalQuestions());
     assertFalse(start.isFollowUp());
     assertFalse(start.sessionCompleted());
+    assertFalse(start.robotMessage().toUpperCase().contains("FRESHER"),
+        "Lời chào mở đầu không được nhắc tới cấp độ: " + start.robotMessage());
+    assertTrue(start.robotMessage().contains("IT / Lập trình"),
+        "Lời chào mở đầu phải gọi đúng lĩnh vực ngành nghề: " + start.robotMessage());
 
     String sid = start.sessionId();
     SessionStateSnapshot snap0 = service.getSessionSnapshot(sid);
@@ -281,7 +285,7 @@ class InterviewAntiRepetitionTest {
     InterviewSessionService service = createSessionService(tempDir, mockOllama, ragService);
 
     InterviewTurnResponse start = service.startSession(new StartInterviewRequest(
-        "IT", "FRESHER", "vi-VN", "STRICT", 1.0, false, "", null, null));
+        "IT", "vi-VN", 1.0, false, "", null, null));
 
     // Giả lập Ollama cố chấp trả về y hệt câu mở đầu ở cả lần gọi đầu lẫn lần thử lại
     when(mockOllama.generateInterviewTurn(anyList(), anyDouble(), anyDouble()))
@@ -319,7 +323,7 @@ class InterviewAntiRepetitionTest {
 
     InterviewSessionService service = createSessionService(tempDir, mockOllama, ragService);
     InterviewTurnResponse start = service.startSession(new StartInterviewRequest(
-        "IT", "FRESHER", "vi-VN", "STANDARD", 1.0, false, "", null, null));
+        "IT", "vi-VN", 1.0, false, "", null, null));
 
     String repeatedText = "Tôi làm backend Spring Boot và MySQL cho hệ thống quản lý lịch hẹn khách hàng.";
 
@@ -361,7 +365,7 @@ class InterviewAntiRepetitionTest {
 
     InterviewSessionService service = createSessionService(tempDir, mockOllama, ragService);
     InterviewTurnResponse start = service.startSession(new StartInterviewRequest(
-        "IT", "FRESHER", "vi-VN", "STANDARD", 1.0, false, "", null, null));
+        "IT", "vi-VN", 1.0, false, "", null, null));
 
     // Lượt 1: Q1 follow-up
     service.submitAnswer(new SubmitAnswerRequest(start.sessionId(), "Tôi làm API Spring Boot cho dự án đặt lịch.", 15));
@@ -376,5 +380,22 @@ class InterviewAntiRepetitionTest {
         "Lượt chuyển câu phải giữ nguyên câu hỏi khung MỚI của Q2, thực tế: " + q2Turn.robotMessage());
     assertFalse(q2Turn.robotMessage().contains("dự án cũ"),
         "Không được giữ lại câu hỏi lạc đề của LLM trong câu chuyển tiếp: " + q2Turn.robotMessage());
+  }
+
+  @Test
+  void openingGreetingsAcrossFourLanguagesUseDomainLabelWithoutLevelOrPersona(@TempDir Path tempDir) {
+    RagService ragService = createKeywordRagService(tempDir);
+    OllamaInterviewClient mockOllama = mock(OllamaInterviewClient.class);
+    InterviewSessionService service = createSessionService(tempDir, mockOllama, ragService);
+
+    for (String lang : List.of("vi-VN", "en-US", "ja-JP", "ko-KR")) {
+      InterviewTurnResponse turn = service.startSession(
+          new StartInterviewRequest("IT", lang, 1.0, false, "", null, null));
+      String upper = turn.robotMessage().toUpperCase();
+      assertFalse(upper.contains("FRESHER"), "Không được xuất hiện FRESHER ở " + lang + ": " + turn.robotMessage());
+      assertFalse(upper.contains("INTERN"), "Không được xuất hiện INTERN ở " + lang + ": " + turn.robotMessage());
+      assertFalse(upper.contains("JUNIOR"), "Không được xuất hiện JUNIOR ở " + lang + ": " + turn.robotMessage());
+      assertFalse(upper.contains("SENIOR"), "Không được xuất hiện SENIOR ở " + lang + ": " + turn.robotMessage());
+    }
   }
 }

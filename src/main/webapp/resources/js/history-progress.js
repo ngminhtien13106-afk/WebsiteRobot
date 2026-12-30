@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const lines = [
       `# Báo cáo luyện phỏng vấn LingoPrep`,
       `- Thời gian: ${r.createdAt}`,
-      `- Ngành nghề: ${r.industry} | Cấp độ: ${r.level} | Ngôn ngữ: ${r.language}`,
+      `- Ngành nghề: ${r.industry} | Ngôn ngữ: ${r.language}`,
       `- Điểm tổng: ${r.overallScore}/100`,
       `- STAR: S=${r.starScores?.situation ?? "-"}/10, T=${r.starScores?.task ?? "-"}/10, A=${r.starScores?.action ?? "-"}/10, R=${r.starScores?.result ?? "-"}/10`,
       `- Tốc độ: ${r.averageWpm} WPM | Từ đệm: ${r.totalFillerCount}`,
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
     listEl.innerHTML = items.map((r, idx) => `
       <article class="iv-history-item">
         <div class="iv-history-top">
-          <strong>${escapeHtml(r.industry)} · ${escapeHtml(r.level)} · <span class="font-mono-tabular">${escapeHtml(r.language)}</span></strong>
+          <strong>${escapeHtml(r.industry)} · <span class="font-mono-tabular">${escapeHtml(r.language)}</span></strong>
           <span class="iv-progress-pill font-mono-tabular">${r.overallScore}/100</span>
         </div>
         <div class="small text-secondary font-mono-tabular">

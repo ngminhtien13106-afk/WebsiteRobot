@@ -553,7 +553,7 @@ public class RagService {
     String header = "Ngữ cảnh tham khảo nội bộ (TUYỆT ĐỐI KHÔNG đọc nguyên văn, KHÔNG giảng bài, KHÔNG tiết lộ nguồn):\n";
     String footer = isFollowUp
         ? "Nhiệm vụ lượt này: Đối chiếu câu trả lời vừa rồi của ứng viên với ngữ cảnh trên. "
-            + "Đặt ĐÚNG 1 câu hỏi xoáy ngắn (tối đa 2-3 câu, văn nói tự nhiên, đúng ngôn ngữ và tính cách phiên phỏng vấn)."
+            + "Đặt ĐÚNG 1 câu hỏi xoáy ngắn (tối đa 2-3 câu, văn nói tự nhiên, đúng ngôn ngữ phiên phỏng vấn)."
         : "Lưu ý: Ngữ cảnh trên chỉ để tham khảo nền cho CÂU HỎI MỚI. KHÔNG hỏi xoáy lại chủ đề cũ.";
 
     int bodyBudget = Math.max(200, maxChars - header.length() - footer.length() - 10);

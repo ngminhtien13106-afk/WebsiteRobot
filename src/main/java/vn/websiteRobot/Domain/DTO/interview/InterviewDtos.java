@@ -3,6 +3,7 @@ package vn.websiteRobot.Domain.DTO.interview;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProfileDto;
@@ -12,11 +13,10 @@ public final class InterviewDtos {
   private InterviewDtos() {
   }
 
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record StartInterviewRequest(
       String industry,
-      String level,
       String language,
-      String personality,
       Double speechRate,
       Boolean bilingualMode,
       String jdSummary,
@@ -96,12 +96,11 @@ public final class InterviewDtos {
       SpeechMetricsDto metrics) {
   }
 
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record InterviewReportDto(
       String sessionId,
       String industry,
-      String level,
       String language,
-      String personality,
       int overallScore,
       StarScoresDto starScores,
       int relevanceScore,

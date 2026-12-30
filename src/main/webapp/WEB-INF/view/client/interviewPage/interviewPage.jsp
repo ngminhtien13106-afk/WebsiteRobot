@@ -60,17 +60,17 @@
           <!-- =========================================================
            GIAI ĐOẠN 1: THIẾT LẬP BỐI CẢNH PHỎNG VẤN
       ========================================================= -->
-          <section id="ivSetupView" aria-label="Thiết lập bối cảnh phỏng vấn">
+          <section id="ivSetupView" class="iv-setup-view" aria-label="Thiết lập bối cảnh phỏng vấn">
             <div class="iv-setup-header">
               <h1>Thiết lập buổi phỏng vấn</h1>
               <p>
-                Chọn vị trí, cấp độ, ngôn ngữ và tính cách nhà tuyển dụng. Bạn có thể dán ngắn gọn mô tả công việc (JD)
-                hoặc tóm tắt CV để câu hỏi bám sát thực tế.
+                Chọn ngành nghề, ngôn ngữ, nguồn giọng nói và dán nhanh JD/CV để robot hỏi sát thực tế.
               </p>
             </div>
 
             <div class="iv-setup-grid">
-              <div class="iv-card">
+              <!-- Cột trái: Nội dung & Giọng nói -->
+              <div class="iv-card iv-setup-card">
                 <div class="iv-field-group">
                   <label class="iv-label">Ngành nghề ứng tuyển</label>
                   <div class="iv-choice-row iv-choice-row--2">
@@ -89,34 +89,6 @@
                     <button type="button" class="iv-choice-btn" data-industry="GENERAL">
                       <span>Tổng hợp</span>
                       <small>Phỏng vấn hành vi, làm việc nhóm</small>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="iv-field-group">
-                  <label class="iv-label">Cấp độ vị trí</label>
-                  <div class="iv-choice-row">
-                    <button type="button" class="iv-choice-btn" data-level="INTERN">Intern</button>
-                    <button type="button" class="iv-choice-btn is-selected" data-level="FRESHER">Fresher</button>
-                    <button type="button" class="iv-choice-btn" data-level="JUNIOR">Junior</button>
-                    <button type="button" class="iv-choice-btn" data-level="SENIOR">Senior</button>
-                  </div>
-                </div>
-
-                <div class="iv-field-group">
-                  <label class="iv-label">Tính cách người phỏng vấn</label>
-                  <div class="iv-choice-row iv-choice-row--3">
-                    <button type="button" class="iv-choice-btn" data-personality="FRIENDLY">
-                      <span>Thân thiện</span>
-                      <small>Khích lệ, hợp người mới</small>
-                    </button>
-                    <button type="button" class="iv-choice-btn is-selected" data-personality="STANDARD">
-                      <span>Tiêu chuẩn</span>
-                      <small>Trung lập, chuyên nghiệp</small>
-                    </button>
-                    <button type="button" class="iv-choice-btn" data-personality="STRICT">
-                      <span>Khó tính / Hỏi xoáy</span>
-                      <small>Hỏi sâu số liệu, chi tiết</small>
                     </button>
                   </div>
                 </div>
@@ -142,9 +114,7 @@
                     </button>
                   </div>
                 </div>
-              </div>
 
-              <div class="iv-card">
                 <div class="iv-field-group">
                   <label class="iv-label">Tốc độ giọng đọc của robot</label>
                   <div class="iv-choice-row iv-choice-row--3">
@@ -176,24 +146,29 @@
                     </button>
                   </div>
                 </div>
+              </div>
 
-                <div class="iv-toggle-row">
-                  <div>
-                    <span>Phụ đề song ngữ có kiểm soát</span>
-                    <small>Mặc định chỉ hiện ngôn ngữ phỏng vấn; bấm để xem dịch tiếng Việt.</small>
-                  </div>
-                  <input type="checkbox" id="ivBilingualToggle" class="iv-switch" checked>
+              <!-- Cột phải: Tùy chọn, CV/JD & Bắt đầu -->
+              <div class="iv-card iv-setup-card">
+                <div class="iv-toggle-grid">
+                  <label class="iv-toggle-row iv-toggle-card" for="ivBilingualToggle">
+                    <div>
+                      <span>Phụ đề song ngữ có kiểm soát</span>
+                      <small>Ẩn dịch mặc định; bấm để xem tiếng Việt.</small>
+                    </div>
+                    <input type="checkbox" id="ivBilingualToggle" class="iv-switch" checked>
+                  </label>
+
+                  <label class="iv-toggle-row iv-toggle-card" for="ivAutoStopToggle">
+                    <div>
+                      <span>Tự dừng khi ngừng nói</span>
+                      <small>Dùng với Web Speech API trên Chrome/Edge.</small>
+                    </div>
+                    <input type="checkbox" id="ivAutoStopToggle" class="iv-switch">
+                  </label>
                 </div>
 
-                <div class="iv-toggle-row">
-                  <div>
-                    <span>Tự dừng khi ngừng nói</span>
-                    <small>Áp dụng khi dùng Web Speech API trên Chrome/Edge.</small>
-                  </div>
-                  <input type="checkbox" id="ivAutoStopToggle" class="iv-switch">
-                </div>
-
-                <div class="iv-field-group">
+                <div class="iv-field-group iv-setup-jd-group">
                   <div class="cv-field-head">
                     <label class="iv-label" for="ivJdInput">Dán nhanh JD hoặc tóm tắt CV (tùy chọn)</label>
                     <div class="cv-trigger-wrap">
@@ -262,7 +237,7 @@
                     <div id="cvErrorBanner" class="cv-error-banner iv-hidden" role="alert"></div>
                   </div>
 
-                  <textarea id="ivJdInput" class="iv-textarea"
+                  <textarea id="ivJdInput" class="iv-textarea iv-setup-textarea"
                     placeholder="Dán mô tả công việc (JD), tóm tắt CV hoặc bấm nút (+) để chụp ảnh / tải file CV lên. Bạn có thể chỉnh sửa trực tiếp các ý đã rút gọn."></textarea>
 
                   <div id="cvSummaryCard" class="cv-summary-card iv-hidden" aria-live="polite">
@@ -288,10 +263,10 @@
 
                 <div class="iv-setup-footer">
                   <div class="rag-footer-meta">
-                    <span class="iv-help">Gồm 4 câu hỏi khung + tối đa 1 nhịp hỏi xoáy mỗi câu.</span>
+                    <span class="iv-help">4 câu hỏi khung + tối đa 1 nhịp hỏi xoáy/câu.</span>
                     <span id="ivRagStatusLine" class="rag-status-line iv-mono iv-hidden" aria-live="polite"></span>
                   </div>
-                  <button type="button" id="ivStartBtn" class="iv-btn-primary">
+                  <button type="button" id="ivStartBtn" class="iv-btn-primary iv-start-btn">
                     <i class="bi bi-play-fill"></i>
                     <span>Bắt đầu buổi phỏng vấn</span>
                   </button>

@@ -34,34 +34,14 @@ public class InterviewQuestionBank {
         "GENERAL", buildGeneralQuestions());
   }
 
-  public List<FrameworkQuestion> getQuestions(String industry, String language, String level) {
+  public List<FrameworkQuestion> getQuestions(String industry, String language) {
     String normIndustry = normalizeIndustry(industry);
     String normLang = normalizeLanguage(language);
     List<FrameworkQuestion> base = bank
         .getOrDefault(normIndustry, bank.get("GENERAL"))
         .getOrDefault(normLang, bank.get("GENERAL").get("vi-VN"));
 
-    List<FrameworkQuestion> selected = new ArrayList<>(base);
-    // Điều chỉnh nhẹ câu hỏi thứ 4 nếu là Senior để đi sâu vào kiến trúc / quyết định trade-off
-    if ("SENIOR".equalsIgnoreCase(level) && selected.size() >= 4) {
-      FrameworkQuestion last = selected.get(3);
-      String seniorNote = switch (normLang) {
-        case "en-US" -> " Focus on the trade-offs you weighed before deciding.";
-        case "ja-JP" -> " 判断時のトレードオフも含めて教えてください。";
-        case "ko-KR" -> " 결정 과정에서 고려한 트레이드오프도 함께 말씀해 주세요.";
-        default -> " Bạn hãy nêu thêm đánh đổi bạn đã cân nhắc trước khi chốt phương án.";
-      };
-      selected.set(3, new FrameworkQuestion(
-          last.id(),
-          last.industry(),
-          last.language(),
-          last.questionText() + seniorNote,
-          last.vietnameseTranslation() + " (Nhấn mạnh thêm các đánh đổi trước khi chốt phương án.)",
-          last.hints(),
-          last.followUpPrompt(),
-          last.sampleImprovedAnswer()));
-    }
-    return selected;
+    return new ArrayList<>(base);
   }
 
   public String normalizeIndustry(String industry) {

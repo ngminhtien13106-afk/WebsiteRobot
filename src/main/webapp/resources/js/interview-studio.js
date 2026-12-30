@@ -314,9 +314,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // =========================
   const config = {
     industry: "IT",
-    level: "FRESHER",
     language: "vi-VN",
-    personality: "STANDARD",
     speechRate: 1.0,
     bilingualMode: true,
     voiceEngine: "webspeech" // "webspeech" | "gateway"
@@ -445,9 +443,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   bindChoiceGroup("industry", "industry");
-  bindChoiceGroup("level", "level");
   bindChoiceGroup("language", "language");
-  bindChoiceGroup("personality", "personality");
   bindChoiceGroup("rate", "speechRate", parseFloat);
   bindChoiceGroup("voice-engine", "voiceEngine");
 
@@ -866,9 +862,7 @@ document.addEventListener("DOMContentLoaded", function () {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           industry: config.industry,
-          level: config.level,
           language: config.language,
-          personality: config.personality,
           speechRate: config.speechRate,
           bilingualMode: config.bilingualMode,
           jdSummary: jdTextarea ? jdTextarea.value.trim() : "",
@@ -1070,7 +1064,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function renderReport(report) {
     reportOverall.textContent = `${report.overallScore}/100`;
-    reportMeta.textContent = `${report.industry} · ${report.level} · ${report.language} · ${report.createdAt}`;
+    reportMeta.textContent = `${report.industry} · ${report.language} · ${report.createdAt}`;
     reportModeBadge.textContent = report.evaluatedByAi
       ? "Chấm điểm bằng Ollama qwen3:1.7b (JSON)"
       : "Chấm điểm dự phòng nội bộ";
@@ -1255,7 +1249,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const lines = [
       `# Báo cáo luyện phỏng vấn LingoPrep`,
       `- Thời gian: ${r.createdAt}`,
-      `- Ngành nghề: ${r.industry} | Cấp độ: ${r.level} | Ngôn ngữ: ${r.language} | Tính cách: ${r.personality}`,
+      `- Ngành nghề: ${r.industry} | Ngôn ngữ: ${r.language}`,
       `- Điểm tổng: ${r.overallScore}/100`,
       `- STAR: S=${r.starScores.situation}/10, T=${r.starScores.task}/10, A=${r.starScores.action}/10, R=${r.starScores.result}/10`,
       `- Bám sát: ${r.relevanceScore}/10 | Trôi chảy: ${r.fluencyScore}/10 | Tốc độ: ${r.averageWpm} WPM | Từ đệm: ${r.totalFillerCount}`,
