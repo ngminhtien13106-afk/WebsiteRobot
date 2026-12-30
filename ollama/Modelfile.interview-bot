@@ -1,8 +1,8 @@
 FROM qwen3:1.7b
 
-PARAMETER temperature 0.45
+PARAMETER temperature 0.52
 PARAMETER top_p 0.85
-PARAMETER repeat_penalty 1.15
+PARAMETER repeat_penalty 1.22
 PARAMETER num_ctx 2048
 PARAMETER num_predict 180
 

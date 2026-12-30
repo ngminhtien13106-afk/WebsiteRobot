@@ -54,10 +54,17 @@ public class OllamaInterviewClient {
   }
 
   public GenerationResult generateInterviewTurn(List<Map<String, String>> messages) {
+    return generateInterviewTurn(messages, 0.50, 1.22);
+  }
+
+  public GenerationResult generateInterviewTurn(
+      List<Map<String, String>> messages,
+      double temperature,
+      double repeatPenalty) {
     Map<String, Object> options = Map.of(
-        "temperature", 0.45,
+        "temperature", temperature,
         "top_p", 0.85,
-        "repeat_penalty", 1.15,
+        "repeat_penalty", repeatPenalty,
         "num_ctx", 2048,
         "num_predict", 180);
 

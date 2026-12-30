@@ -243,7 +243,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (typeof syncSpeakLanguageOptions === "function") {
                     syncSpeakLanguageOptions(nextEngine);
                 }
-                console.log("Nguồn giọng nói & nhận diện:", nextEngine);
             }
         })
         : null;
@@ -572,8 +571,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const speakLanguage = getSelectedSpeakLanguage();
                 formData.append("language", speakLanguage);
-
-                console.log("Ngôn ngữ gửi Whisper:", speakLanguage);
 
                 try {
                     const response = await fetch("/api/robot/stt", {

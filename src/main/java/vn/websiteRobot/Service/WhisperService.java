@@ -82,11 +82,6 @@ public class WhisperService {
       JsonNode result = objectMapper.readTree(response);
 
       String transcript = sanitizeTranscript(result.path("text").asText(""));
-
-      System.out.println("Whisper (via FastAPI) language: " + normalizedLanguage);
-      System.out.println("Whisper JSON: " + response);
-      System.out.println("Transcript: " + transcript);
-
       return transcript;
 
     } catch (IllegalArgumentException e) {

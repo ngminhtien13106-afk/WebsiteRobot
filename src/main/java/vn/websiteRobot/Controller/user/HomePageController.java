@@ -2,12 +2,15 @@ package vn.websiteRobot.Controller.user;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import jakarta.servlet.http.HttpSession;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServerHttpResponse;
@@ -22,20 +25,21 @@ import vn.websiteRobot.Domain.ChatHistory;
 import vn.websiteRobot.Domain.DTO.ChatHistoryResponse;
 import vn.websiteRobot.Service.ChatHistoryService;
 import vn.websiteRobot.Service.ConversationService;
-import vn.websiteRobot.Service.ModelQwenService;
+import vn.websiteRobot.Service.QuickChatService;
+import vn.websiteRobot.Service.QuickChatService.QuickChatResult;
 import vn.websiteRobot.Service.SentenceChunker;
 
 @Controller
 public class HomePageController {
-  private final ModelQwenService modelQwenService;
+  private final QuickChatService quickChatService;
   private final ChatHistoryService chatHistoryService;
   private final ConversationService conversationService;
 
   public HomePageController(
-      ModelQwenService modelQwenService,
+      QuickChatService quickChatService,
       ChatHistoryService chatHistoryService,
       ConversationService conversationService) {
-    this.modelQwenService = modelQwenService;
+    this.quickChatService = quickChatService;
     this.chatHistoryService = chatHistoryService;
     this.conversationService = conversationService;
   }
@@ -71,41 +75,46 @@ public class HomePageController {
         .toList();
   }
 
-  // Giữ endpoint đồng bộ cũ làm fallback
+  // Endpoint đồng bộ cho /chat (trả JSON kèm ragUsed & ragSources)
   @PostMapping("/api/robot/chat")
   @ResponseBody
   public Map<String, Object> getValueMessage(
       @RequestParam("messageContent") String message,
       @RequestParam("conversationId") Long conversationId,
-      @RequestParam("responseLanguage") String responseLanguage) {
+      @RequestParam("responseLanguage") String responseLanguage,
+      @RequestParam(value = "cvSessionId", required = false) String cvSessionId,
+      HttpSession httpSession) {
 
     if (!conversationService.existsById(conversationId)) {
       throw new NoSuchElementException("Conversation not found");
     }
 
+    String effectiveCvSessionId = resolveCvSessionId(cvSessionId, httpSession);
     List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
-    String answer = modelQwenService.chat(message, responseLanguage, history);
+    QuickChatResult result = quickChatService.chat(message, responseLanguage, history, effectiveCvSessionId);
 
-    chatHistoryService.saveChatHistory(conversationId, message, answer);
+    if (!result.error()) {
+      chatHistoryService.saveChatHistory(conversationId, message, result.answer());
+    }
 
-    return Map.of(
-        "status", "success",
-        "answer", answer,
-        "conversationId", conversationId);
+    return buildChatResponsePayload(conversationId, result);
   }
 
   /**
-   * Endpoint SSE streaming:
-   * - event "token": đẩy từng token text ngay khi Qwen3 sinh ra
-   * - event "sentence": đẩy từng câu hoàn chỉnh ngay khi đủ dấu câu để Frontend
-   * gọi TTS sớm
-   * - event "done": hoàn tất và đã lưu lịch sử hội thoại
+   * Endpoint SSE cho /chat (trò chuyện tự do bằng qwen3:1.7b + RAG):
+   * - event "token": đẩy từng cụm chữ để hiển thị mượt
+   * - event "sentence": đẩy từng câu hoàn chỉnh để Frontend gọi TTS
+   * - event "done": hoàn tất kèm ragUsed, ragSources, error và đã lưu lịch sử (khi không lỗi)
    */
   @PostMapping(value = "/api/robot/chat/stream", produces = "text/event-stream;charset=UTF-8")
   public SseEmitter streamMessage(
       @RequestParam("messageContent") String message,
       @RequestParam("conversationId") Long conversationId,
-      @RequestParam("responseLanguage") String responseLanguage) {
+      @RequestParam("responseLanguage") String responseLanguage,
+      @RequestParam(value = "cvSessionId", required = false) String cvSessionId,
+      HttpSession httpSession) {
+
+    String effectiveCvSessionId = resolveCvSessionId(cvSessionId, httpSession);
 
     SseEmitter emitter = new SseEmitter(180_000L) {
       @Override
@@ -137,7 +146,26 @@ public class HomePageController {
         }
 
         List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
-        String fullAnswer = modelQwenService.streamChat(message, responseLanguage, history, token -> {
+        QuickChatResult result = quickChatService.chat(message, responseLanguage, history, effectiveCvSessionId);
+
+        if (disconnected.get()) {
+          return;
+        }
+
+        if (result.error()) {
+          sendSseEvent(emitter, disconnected, "done", buildChatResponsePayload(conversationId, result));
+          if (!disconnected.get()) {
+            emitter.complete();
+          }
+          return;
+        }
+
+        String fullAnswer = result.answer();
+        if (fullAnswer == null || fullAnswer.isBlank()) {
+          return;
+        }
+
+        quickChatService.emitAsTokens(fullAnswer, token -> {
           if (disconnected.get()) {
             return;
           }
@@ -153,7 +181,11 @@ public class HomePageController {
                 "sentence",
                 Map.of("index", idx, "text", sentence));
           }
-        });
+        }, disconnected::get);
+
+        if (disconnected.get()) {
+          return;
+        }
 
         for (String sentence : chunker.flush()) {
           int idx = sentenceIndex.getAndIncrement();
@@ -166,14 +198,7 @@ public class HomePageController {
 
         chatHistoryService.saveChatHistory(conversationId, message, fullAnswer);
 
-        sendSseEvent(
-            emitter,
-            disconnected,
-            "done",
-            Map.of(
-                "status", "success",
-                "answer", fullAnswer,
-                "conversationId", conversationId));
+        sendSseEvent(emitter, disconnected, "done", buildChatResponsePayload(conversationId, result));
 
         if (!disconnected.get()) {
           emitter.complete();
@@ -184,7 +209,7 @@ public class HomePageController {
             emitter,
             disconnected,
             "error",
-            Map.of("message", e.getMessage() != null ? e.getMessage() : "Lỗi xử lý streaming"));
+            Map.of("message", e.getMessage() != null ? e.getMessage() : "Lỗi xử lý trò chuyện"));
         if (!disconnected.get()) {
           emitter.complete();
         }
@@ -192,6 +217,28 @@ public class HomePageController {
     });
 
     return emitter;
+  }
+
+  private String resolveCvSessionId(String cvSessionId, HttpSession httpSession) {
+    if (cvSessionId != null && !cvSessionId.isBlank()) {
+      return cvSessionId.trim();
+    }
+    return httpSession != null ? httpSession.getId() : null;
+  }
+
+  private Map<String, Object> buildChatResponsePayload(Long conversationId, QuickChatResult result) {
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("status", result.error() ? "error" : "success");
+    payload.put("answer", result.answer());
+    payload.put("conversationId", conversationId);
+    payload.put("ragUsed", result.ragUsed());
+    payload.put("ragSources", result.ragSources());
+    payload.put("ragBadge", result.ragBadge() != null ? result.ragBadge() : "");
+    payload.put("error", result.error());
+    if (result.errorCode() != null) {
+      payload.put("errorCode", result.errorCode());
+    }
+    return payload;
   }
 
   private void sendSseEvent(

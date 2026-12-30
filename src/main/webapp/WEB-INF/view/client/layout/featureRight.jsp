@@ -12,17 +12,17 @@
         </div>
 
         <div>
-          <h2 class="chat-title mb-0">Robot phỏng vấn LingoPrep</h2>
+          <h2 class="chat-title mb-0">Trò chuyện cùng LingoPrep (qwen3:1.7b + RAG)</h2>
           <div class="chat-subtitle">
             <span class="online-dot"></span>
-            Phản hồi trực tiếp và đọc tự động từng câu
+            Trò chuyện tự do đa ngôn ngữ, tự động tra cứu kho tri thức khi cần
           </div>
         </div>
       </div>
 
       <button type="button" id="btnNewConver" class="btn-new-chat">
         <i class="bi bi-plus-lg"></i>
-        <span>Phiên luyện mới</span>
+        <span>Cuộc trò chuyện mới</span>
       </button>
     </div>
 
@@ -35,15 +35,15 @@
             <i class="bi bi-soundwave"></i>
           </div>
 
-          <h3>Sẵn sàng bắt đầu buổi luyện nói</h3>
+          <h3>Bắt đầu trò chuyện cùng LingoPrep</h3>
 
           <p>
-            Chọn ngôn ngữ ở cột trái, bấm micro để trả lời trực tiếp bằng Tiếng Việt,
-            English, 日本語 hoặc 한국어.
+            Chọn ngôn ngữ ở cột trái, đặt bất kỳ câu hỏi nào hoặc bấm micro để trò chuyện trực tiếp
+            bằng Tiếng Việt, English, 日本語 hoặc 한국어.
           </p>
 
           <span class="welcome-hint">
-            Nhập câu trả lời hoặc bấm micro bên dưới để bắt đầu ngay.
+            Nhập câu hỏi hoặc bấm micro bên dưới để bắt đầu ngay.
           </span>
         </div>
 
@@ -100,13 +100,13 @@
       <form id="chatInputForm" action="/api/robot/chat" method="post">
 
         <label id="mic-status" for="chat-message-input" class="composer-label">
-          Câu trả lời của bạn
+          Tin nhắn của bạn
         </label>
 
         <div class="chat-composer">
 
           <input type="text" id="chat-message-input" name="messageContent" class="chat-input"
-            placeholder="Nhập câu trả lời hoặc bấm micro để nói..." autocomplete="off">
+            placeholder="Nhập câu hỏi hoặc bấm micro để trò chuyện..." autocomplete="off">
 
           <button type="button" class="mic-button" id="mic-button" title="Ghi âm giọng nói">
             <i class="fa-solid fa-microphone"></i>

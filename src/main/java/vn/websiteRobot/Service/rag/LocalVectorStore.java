@@ -226,6 +226,16 @@ public class LocalVectorStore {
       String domain,
       int topK,
       double minScore) {
+    return searchKnowledgeBase(query, queryEmbedding, domain, topK, minScore, Set.of());
+  }
+
+  public List<RetrievedChunk> searchKnowledgeBase(
+      String query,
+      float[] queryEmbedding,
+      String domain,
+      int topK,
+      double minScore,
+      Set<String> excludedChunkIds) {
 
     String normDomain = normalizeDomain(domain);
     List<RagChunk> candidates = new ArrayList<>();
@@ -239,7 +249,7 @@ public class LocalVectorStore {
         candidates.add(chunk);
       }
     }
-    return scoreAndRank(candidates, query, queryEmbedding, normDomain, topK, minScore);
+    return scoreAndRank(candidates, query, queryEmbedding, normDomain, topK, minScore, excludedChunkIds);
   }
 
   public List<RetrievedChunk> searchSessionCv(
@@ -248,6 +258,16 @@ public class LocalVectorStore {
       String sessionId,
       int topK,
       double minScore) {
+    return searchSessionCv(query, queryEmbedding, sessionId, topK, minScore, Set.of());
+  }
+
+  public List<RetrievedChunk> searchSessionCv(
+      String query,
+      float[] queryEmbedding,
+      String sessionId,
+      int topK,
+      double minScore,
+      Set<String> excludedChunkIds) {
 
     evictExpiredSessions();
     if (sessionId == null || sessionId.isBlank()) {
@@ -267,7 +287,7 @@ public class LocalVectorStore {
         candidates.add(chunk);
       }
     }
-    return scoreAndRank(candidates, query, queryEmbedding, null, topK, minScore);
+    return scoreAndRank(candidates, query, queryEmbedding, null, topK, minScore, excludedChunkIds);
   }
 
   private List<RetrievedChunk> scoreAndRank(
@@ -276,17 +296,21 @@ public class LocalVectorStore {
       float[] queryEmbedding,
       String preferredDomain,
       int topK,
-      double minScore) {
+      double minScore,
+      Set<String> excludedChunkIds) {
 
     if (candidates.isEmpty() || query == null || query.isBlank() || topK <= 0) {
       return List.of();
     }
 
+    Set<String> excluded = excludedChunkIds == null ? Set.of() : excludedChunkIds;
     Set<String> queryTokens = extractTokens(query);
     Map<String, Double> idfMap = computeIdf(candidates);
     boolean hasQueryVec = queryEmbedding != null && queryEmbedding.length > 0;
 
-    List<RetrievedChunk> scored = new ArrayList<>(candidates.size());
+    List<RetrievedChunk> freshScored = new ArrayList<>(candidates.size());
+    List<RetrievedChunk> penalizedExcluded = new ArrayList<>();
+
     for (RagChunk chunk : candidates) {
       boolean useVector = hasQueryVec
           && chunk.embedding() != null
@@ -307,8 +331,21 @@ public class LocalVectorStore {
         finalScore = Math.min(1.0, finalScore + 0.03);
       }
 
+      if (excluded.contains(chunk.id())) {
+        // Loại trừ hoặc giảm mạnh trọng số (×0.35) nếu kho quá nhỏ để không lặp lại đoạn kiến thức liên tiếp
+        double downweighted = round4(finalScore * 0.35);
+        if (downweighted >= minScore) {
+          penalizedExcluded.add(new RetrievedChunk(
+              chunk,
+              downweighted,
+              round4(cosineScore),
+              round4(keywordScore)));
+        }
+        continue;
+      }
+
       if (finalScore >= minScore) {
-        scored.add(new RetrievedChunk(
+        freshScored.add(new RetrievedChunk(
             chunk,
             round4(finalScore),
             round4(cosineScore),
@@ -316,8 +353,14 @@ public class LocalVectorStore {
       }
     }
 
-    scored.sort(Comparator.comparingDouble(RetrievedChunk::finalScore).reversed());
-    return scored.size() > topK ? new ArrayList<>(scored.subList(0, topK)) : scored;
+    freshScored.sort(Comparator.comparingDouble(RetrievedChunk::finalScore).reversed());
+    if (!freshScored.isEmpty()) {
+      return freshScored.size() > topK ? new ArrayList<>(freshScored.subList(0, topK)) : freshScored;
+    }
+
+    // Chỉ dùng chunk bị giảm trọng số khi toàn bộ kho đều đã dùng và điểm sau phạt vẫn đạt ngưỡng
+    penalizedExcluded.sort(Comparator.comparingDouble(RetrievedChunk::finalScore).reversed());
+    return penalizedExcluded.size() > topK ? new ArrayList<>(penalizedExcluded.subList(0, topK)) : penalizedExcluded;
   }
 
   private Map<String, Double> computeIdf(List<RagChunk> docs) {

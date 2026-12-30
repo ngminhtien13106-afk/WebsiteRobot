@@ -73,7 +73,7 @@
                               <c:forEach items="${AllConversations}" var="itemConversation">
                                 <tr>
                                   <td class="ps-4 font-mono-tabular">${itemConversation.id}</td>
-                                  <td style="width: 800px;">
+                                  <td class="rm-history-question-cell">
                                     <c:if test="${not empty itemConversation.chatHistory}">
                                       <c:out value="${itemConversation.chatHistory.get(0).question}" />
                                     </c:if>

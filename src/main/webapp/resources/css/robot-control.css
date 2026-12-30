@@ -387,6 +387,31 @@ h5,
   gap: 8px;
 }
 
+.chat-bubble-error {
+  background: var(--rm-warn-soft);
+  border-color: var(--rm-warn-border);
+  color: var(--rm-warn);
+}
+
+.chat-rag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rm-accent-soft);
+  border: 1px solid var(--rm-accent-border);
+  color: var(--rm-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.chat-rag-badge i {
+  font-size: 11px;
+}
+
 /* =========================================================
    COMPOSER
 ========================================================= */
@@ -849,6 +874,11 @@ h5,
   color: var(--rm-text);
   font-size: 14.5px;
   vertical-align: middle;
+}
+
+.rm-history-question-cell {
+  max-width: 680px;
+  overflow-wrap: anywhere;
 }
 
 .rm-btn-view {

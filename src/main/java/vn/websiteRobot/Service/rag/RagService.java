@@ -10,8 +10,8 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -205,40 +205,194 @@ public class RagService {
   }
 
   // =========================================================
-  // RETRIEVAL FOR LIVE INTERVIEW TURNS
+  // RETRIEVAL FOR LIVE INTERVIEW TURNS (WITH EXCLUSION & DIVERSITY)
   // =========================================================
 
-  public RagContextResult retrieveForInterviewTurn(
+  public RagContextResult retrieve(
       String sessionId,
       String industry,
-      String currentQuestion,
-      String candidateAnswer) {
+      String query,
+      Set<String> excludedChunkIds) {
+    return retrieve(sessionId, industry, query, excludedChunkIds, true);
+  }
+
+  public RagContextResult retrieve(
+      String sessionId,
+      String industry,
+      String query,
+      Set<String> excludedChunkIds,
+      boolean isFollowUp) {
 
     if (!properties.isEnabled()) {
       return RagContextResult.empty();
     }
     ensureKnowledgeBaseReady();
 
-    String combinedQuery = ((currentQuestion != null ? currentQuestion : "")
-        + " " + (candidateAnswer != null ? candidateAnswer : "")).trim();
-    if (combinedQuery.isBlank()) {
+    String cleanedQuery = query == null ? "" : query.trim();
+    if (cleanedQuery.isBlank()) {
       return RagContextResult.empty();
     }
 
+    Set<String> excluded = excludedChunkIds == null ? Set.of() : excludedChunkIds;
     String domain = LocalVectorStore.normalizeDomain(industry);
-    float[] queryVec = embeddingProvider.embedQuery(combinedQuery);
+    float[] queryVec = embeddingProvider.embedQuery(cleanedQuery);
     double minScore = effectiveMinScore(queryVec);
 
-    // Lấy tối đa 1-2 đoạn từ CV_JD của đúng sessionId VÀ 1-2 đoạn từ KNOWLEDGE_BASE của đúng domain
-    List<RetrievedChunk> cvHits = vectorStore.searchSessionCv(combinedQuery, queryVec, sessionId, 2, minScore);
-    List<RetrievedChunk> kbHits = vectorStore.searchKnowledgeBase(combinedQuery, queryVec, domain, 2, minScore);
+    // Lấy tối đa 1-2 đoạn từ CV_JD của đúng sessionId VÀ 1-2 đoạn từ KNOWLEDGE_BASE của đúng domain,
+    // loại trừ các chunk đã bơm ở lượt trước (excludedChunkIds) để tránh lặp tri thức liên tiếp.
+    List<RetrievedChunk> cvHits = vectorStore.searchSessionCv(cleanedQuery, queryVec, sessionId, 2, minScore, excluded);
+    List<RetrievedChunk> kbHits = vectorStore.searchKnowledgeBase(cleanedQuery, queryVec, domain, 2, minScore, excluded);
 
     List<RetrievedChunk> selected = selectBalancedTopChunks(cvHits, kbHits, Math.min(3, Math.max(2, properties.getTopK())));
     if (selected.isEmpty()) {
       return RagContextResult.empty();
     }
 
-    return buildAntiParrotPromptBlock(selected, properties.getMaxContextChars());
+    return buildAntiParrotPromptBlock(selected, properties.getMaxContextChars(), isFollowUp);
+  }
+
+  public RagContextResult retrieveForInterviewTurn(
+      String sessionId,
+      String industry,
+      String currentQuestion,
+      String candidateAnswer) {
+    return retrieveForInterviewTurn(sessionId, industry, currentQuestion, candidateAnswer, Set.of());
+  }
+
+  public RagContextResult retrieveForInterviewTurn(
+      String sessionId,
+      String industry,
+      String currentQuestion,
+      String candidateAnswer,
+      Set<String> excludedChunkIds) {
+
+    String combinedQuery = ((candidateAnswer != null ? candidateAnswer : "")
+        + " " + (currentQuestion != null ? currentQuestion : "")).trim();
+    return retrieve(sessionId, industry, combinedQuery, excludedChunkIds, true);
+  }
+
+  /**
+   * Truy xuất RAG riêng cho câu hỏi chính MỚI:
+   * Chỉ dựa trên câu hỏi khung mới + phần CV chưa khai thác, KHÔNG ghép câu hỏi/câu trả lời cũ vào query.
+   */
+  public RagContextResult retrieveForNewMainQuestion(
+      String sessionId,
+      String industry,
+      String nextQuestionText,
+      String unexploitedCvHint,
+      Set<String> excludedChunkIds) {
+
+    String freshQuery = ((nextQuestionText != null ? nextQuestionText : "")
+        + " " + (unexploitedCvHint != null ? unexploitedCvHint : "")).trim();
+    return retrieve(sessionId, industry, freshQuery, excludedChunkIds, false);
+  }
+
+  // =========================================================
+  // RETRIEVAL FOR QUICK CHAT (/chat) — READ-ONLY ADDITION
+  // =========================================================
+
+  public RagContextResult retrieveForQuickChat(String sessionId, String query) {
+    return retrieveForQuickChat(sessionId, query, 2, 0.50, 900);
+  }
+
+  public RagContextResult retrieveForQuickChat(
+      String sessionId,
+      String query,
+      int topK,
+      double minScore,
+      int maxContextChars) {
+
+    if (!properties.isEnabled()) {
+      return RagContextResult.empty();
+    }
+    String cleanedQuery = query == null ? "" : query.trim();
+    if (cleanedQuery.isBlank()) {
+      return RagContextResult.empty();
+    }
+
+    ensureKnowledgeBaseReady();
+
+    int safeTopK = Math.max(1, Math.min(topK, 3));
+    double safeMinScore = Math.max(0.0, Math.min(minScore, 1.0));
+    int safeMaxChars = Math.max(250, maxContextChars);
+
+    float[] queryVec = embeddingProvider.embedQuery(cleanedQuery);
+
+    List<RetrievedChunk> merged = new ArrayList<>();
+    if (sessionId != null && !sessionId.isBlank()) {
+      merged.addAll(vectorStore.searchSessionCv(cleanedQuery, queryVec, sessionId.trim(), safeTopK, safeMinScore, Set.of()));
+    }
+    merged.addAll(vectorStore.searchKnowledgeBase(cleanedQuery, queryVec, "all", safeTopK, safeMinScore, Set.of()));
+
+    if (merged.isEmpty()) {
+      return RagContextResult.empty();
+    }
+
+    merged.sort(Comparator.comparingDouble(RetrievedChunk::finalScore).reversed());
+    List<RetrievedChunk> selected = merged.size() > safeTopK
+        ? new ArrayList<>(merged.subList(0, safeTopK))
+        : merged;
+
+    return buildQuickChatPromptBlock(selected, safeMaxChars);
+  }
+
+  private RagContextResult buildQuickChatPromptBlock(List<RetrievedChunk> selected, int maxChars) {
+    String header = "Tài liệu tham khảo liên quan từ kho tri thức (chỉ dùng nếu thực sự trả lời đúng câu hỏi của người dùng; nếu không liên quan thì bỏ qua hoàn toàn, không đọc vẹt hay nhắc đến tài liệu):\n";
+    int bodyBudget = Math.max(160, maxChars - header.length());
+
+    StringBuilder body = new StringBuilder();
+    boolean usedCv = false;
+    boolean usedKb = false;
+    List<RetrievedChunk> kept = new ArrayList<>();
+
+    for (RetrievedChunk hit : selected) {
+      boolean isCv = RagModels.SOURCE_CV_JD.equals(hit.chunk().sourceType());
+      String title = hit.chunk().title() != null ? hit.chunk().title().trim() : "";
+      String content = hit.chunk().content() != null
+          ? hit.chunk().content().replaceAll("\\s+", " ").trim()
+          : "";
+      if (content.isEmpty()) {
+        continue;
+      }
+
+      String prefix = isCv ? "- [CV] " : "- ";
+      String line = title.isEmpty()
+          ? prefix + content + "\n"
+          : prefix + title + ": " + content + "\n";
+
+      if (body.length() + line.length() > bodyBudget) {
+        int remain = bodyBudget - body.length();
+        if (remain > 80) {
+          body.append(line, 0, remain - 4).append("...\n");
+          kept.add(hit);
+          if (isCv) {
+            usedCv = true;
+          } else {
+            usedKb = true;
+          }
+        }
+        break;
+      }
+
+      body.append(line);
+      kept.add(hit);
+      if (isCv) {
+        usedCv = true;
+      } else {
+        usedKb = true;
+      }
+    }
+
+    if (kept.isEmpty()) {
+      return RagContextResult.empty();
+    }
+
+    String badge = usedCv && usedKb
+        ? "Có tham khảo tri thức RAG & CV"
+        : (usedCv ? "Có tham khảo dữ liệu CV" : "Có tham khảo tri thức RAG");
+
+    String promptBlock = (header + body).trim();
+    return new RagContextResult(promptBlock, usedCv, usedKb, badge, kept);
   }
 
   // =========================================================
@@ -395,11 +549,12 @@ public class RagService {
     return all.size() > limit ? new ArrayList<>(all.subList(0, limit)) : all;
   }
 
-  private RagContextResult buildAntiParrotPromptBlock(List<RetrievedChunk> selected, int maxChars) {
+  private RagContextResult buildAntiParrotPromptBlock(List<RetrievedChunk> selected, int maxChars, boolean isFollowUp) {
     String header = "Ngữ cảnh tham khảo nội bộ (TUYỆT ĐỐI KHÔNG đọc nguyên văn, KHÔNG giảng bài, KHÔNG tiết lộ nguồn):\n";
-    String footer = "Nhiệm vụ lượt này: Đối chiếu câu trả lời vừa rồi của ứng viên với ngữ cảnh trên. "
-        + "Nếu thiếu chi tiết hoặc sai kiến thức cốt lõi, đặt ĐÚNG 1 câu hỏi xoáy ngắn "
-        + "(tối đa 2-3 câu, văn nói tự nhiên, đúng ngôn ngữ và tính cách phiên phỏng vấn).";
+    String footer = isFollowUp
+        ? "Nhiệm vụ lượt này: Đối chiếu câu trả lời vừa rồi của ứng viên với ngữ cảnh trên. "
+            + "Đặt ĐÚNG 1 câu hỏi xoáy ngắn (tối đa 2-3 câu, văn nói tự nhiên, đúng ngôn ngữ và tính cách phiên phỏng vấn)."
+        : "Lưu ý: Ngữ cảnh trên chỉ để tham khảo nền cho CÂU HỎI MỚI. KHÔNG hỏi xoáy lại chủ đề cũ.";
 
     int bodyBudget = Math.max(200, maxChars - header.length() - footer.length() - 10);
     StringBuilder body = new StringBuilder();

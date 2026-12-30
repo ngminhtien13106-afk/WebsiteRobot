@@ -3,6 +3,8 @@ package vn.websiteRobot.Domain.DTO.interview;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProfileDto;
 
 public final class InterviewDtos {
@@ -69,6 +71,11 @@ public final class InterviewDtos {
       String modelUsed,
       String cvFocusProject,
       String ragContextLabel) {
+
+    @JsonProperty("sessionCompleted")
+    public boolean sessionCompleted() {
+      return completed;
+    }
   }
 
   public record StarScoresDto(

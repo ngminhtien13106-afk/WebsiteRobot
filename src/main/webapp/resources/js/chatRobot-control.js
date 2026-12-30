@@ -46,8 +46,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             selectedResponseLanguage = this.dataset.language || "English";
             localStorage.setItem("responseLanguage", selectedResponseLanguage);
             syncActiveResponseLanguageUI(selectedResponseLanguage);
-
-            console.log("Ngôn ngữ trả lời:", selectedResponseLanguage);
         });
     });
 
@@ -374,6 +372,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     this.isPlaying = false;
                     if (this.queue.length === 0 && this.activeButton) {
                         this._setButtonState(this.activeButton, "idle");
+                        this.activeButton = null;
                     }
                 }
             }
@@ -457,9 +456,23 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =========================================================
     // CONVERSATION & HISTORY
     // =========================================================
-    let conversationId = pageConversationId
-        ? Number(pageConversationId)
-        : localStorage.getItem("conversationId");
+    function parseValidConversationId(raw) {
+        if (raw === null || raw === undefined) return null;
+        const trimmed = String(raw).trim();
+        if (!trimmed) return null;
+        const num = Number(trimmed);
+        return Number.isInteger(num) && num > 0 ? num : null;
+    }
+
+    let conversationId = parseValidConversationId(pageConversationId)
+        ?? parseValidConversationId(localStorage.getItem("conversationId"));
+
+    function hideWelcomeBanner() {
+        const welcome = document.getElementById("chatWelcome");
+        if (welcome) {
+            welcome.style.display = "none";
+        }
+    }
 
     async function loadChatHistory() {
         if (conversationId === null) return;
@@ -469,8 +482,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 `/api/robot/chat/history?conversationId=${conversationId}`
             );
 
-            if (response.status === 404) {
-                // Phiên lưu trong localStorage đã bị xóa khỏi DB -> tự tạo phiên mới
+            if (response.status === 404 || response.status === 400) {
+                // Phiên lưu trong localStorage không hợp lệ hoặc đã bị xóa khỏi DB -> tự tạo phiên mới
                 localStorage.removeItem("conversationId");
                 conversationId = null;
                 await createConversation();
@@ -498,7 +511,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (conversationId !== null) {
             conversationId = Number(conversationId);
             localStorage.setItem("conversationId", conversationId);
-            console.log("Sử dụng phiên:", conversationId);
             return;
         }
 
@@ -514,7 +526,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             const data = await response.json();
             conversationId = data.conversationId;
             localStorage.setItem("conversationId", conversationId);
-            console.log("Tạo phiên mới:", conversationId);
         } catch (error) {
             console.error("Lỗi tạo Conversation:", error);
             addMessage("Không thể tạo phiên trò chuyện!", "robot");
@@ -538,13 +549,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         <div class="welcome-avatar">
             <i class="bi bi-soundwave"></i>
         </div>
-        <h3>Sẵn sàng bắt đầu buổi luyện nói</h3>
+        <h3>Bắt đầu trò chuyện cùng LingoPrep</h3>
         <p>
-            Chọn ngôn ngữ ở cột trái, bấm micro để trả lời trực tiếp bằng Tiếng Việt,
-            English, 日本語 hoặc 한국어.
+            Chọn ngôn ngữ ở cột trái, đặt bất kỳ câu hỏi nào hoặc bấm micro để trò chuyện trực tiếp
+            bằng Tiếng Việt, English, 日本語 hoặc 한국어.
         </p>
         <span class="welcome-hint">
-            Nhập câu trả lời hoặc bấm micro bên dưới để bắt đầu ngay.
+            Nhập câu hỏi hoặc bấm micro bên dưới để bắt đầu ngay.
         </span>
     </div>
 `;
@@ -627,15 +638,18 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // =========================================================
-    // SEND MESSAGE (Streaming text + Auto-Speak từng câu)
+    // SEND MESSAGE (Trò chuyện tự do qwen3:1.7b + RAG + TTS)
     // =========================================================
+    let isRequestInFlight = false;
+
     chatForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         const message = chatInput.value.trim();
-        if (!message || conversationId === null || sendButton.disabled) {
+        if (!message || conversationId === null || sendButton.disabled || isRequestInFlight) {
             return;
         }
+        isRequestInFlight = true;
 
         // Ngắt âm thanh đang phát và dừng ghi âm (nếu có)
         audioQueue.stop();
@@ -658,6 +672,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         formData.append("conversationId", conversationId);
         formData.append("responseLanguage", currentResponseLang);
 
+        const storedCvSessionId =
+            sessionStorage.getItem("cvSessionId") || localStorage.getItem("cvSessionId");
+        if (storedCvSessionId) {
+            formData.append("cvSessionId", storedCvSessionId);
+        }
+
         addMessage(message, "user");
         chatInput.value = "";
 
@@ -667,6 +687,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         let streamBubble = null;
         let streamAudioSession = null;
         let receivedAnyToken = false;
+        let handledSoftError = false;
 
         const ensureStreamBubble = () => {
             if (!streamBubble) {
@@ -711,29 +732,48 @@ document.addEventListener("DOMContentLoaded", async function () {
                     audioQueue.enqueue(sentenceText, ttsLangCode, streamAudioSession);
                 },
                 done: (payload) => {
+                    const isSoftError = Boolean(payload?.error || payload?.status === "error");
                     const fullAnswer = payload?.answer;
+
+                    if (isSoftError) {
+                        handledSoftError = true;
+                        removeTypingIndicator();
+                        audioQueue.stop();
+                        createRobotMessageBubble(
+                            fullAnswer || "Hiện chưa kết nối được với mô hình qwen3:1.7b trên Ollama.",
+                            currentResponseLang,
+                            { isError: true }
+                        );
+                        scrollToBottom();
+                        return;
+                    }
+
                     if (fullAnswer) {
                         const bubble = ensureStreamBubble();
                         bubble.setText(fullAnswer);
+                        if (payload?.ragUsed) {
+                            bubble.showRagBadge(payload?.ragBadge, payload?.ragSources);
+                        }
                     }
                     if (streamAudioSession !== null) {
                         audioQueue.finishEnqueue(streamAudioSession);
                     }
+                    scrollToBottom({ force: false, smooth: false });
                 },
                 error: (payload) => {
-                    const msg = payload?.message || "Lỗi streaming từ Robot!";
+                    const msg = payload?.message || "Lỗi kết nối khi trò chuyện!";
                     throw new Error(msg);
                 }
             });
 
-            if (!receivedAnyToken) {
+            if (!receivedAnyToken && !handledSoftError) {
                 removeTypingIndicator();
             }
 
         } catch (error) {
             removeTypingIndicator();
             audioQueue.stop();
-            console.error("Lỗi gửi tin nhắn streaming:", error);
+            console.error("Lỗi gửi tin nhắn:", error);
 
             if (error && String(error.message || "").includes("Conversation not found")) {
                 localStorage.removeItem("conversationId");
@@ -741,10 +781,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                 await createConversation();
             }
 
-            if (!receivedAnyToken) {
-                addMessage("Không thể kết nối đến Robot!", "robot", currentResponseLang);
+            if (!receivedAnyToken && !handledSoftError) {
+                createRobotMessageBubble(
+                    "Hiện chưa kết nối được với máy chủ trò chuyện. Bạn hãy kiểm tra kết nối rồi thử gửi lại nhé.",
+                    currentResponseLang,
+                    { isError: true }
+                );
+                scrollToBottom();
             }
         } finally {
+            isRequestInFlight = false;
             setSendingState(false);
             chatInput.focus();
         }
@@ -753,7 +799,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =========================================================
     // DISPLAY MESSAGE
     // =========================================================
-    function createRobotMessageBubble(initialText, responseLanguage) {
+    function createRobotMessageBubble(initialText, responseLanguage, options = {}) {
+        hideWelcomeBanner();
         const wrapper = document.createElement("div");
         const label = document.createElement("span");
         const bubble = document.createElement("div");
@@ -762,7 +809,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         wrapper.className = "chat-message robot-message";
         label.className = "message-sender";
         label.textContent = "LingoPrep";
-        bubble.className = "chat-bubble chat-bubble-robot";
+        bubble.className = options.isError
+            ? "chat-bubble chat-bubble-robot chat-bubble-error"
+            : "chat-bubble chat-bubble-robot";
 
         const msgLang = responseLanguage || selectedResponseLanguage || "English";
         bubble.dataset.language = msgLang;
@@ -771,22 +820,28 @@ document.addEventListener("DOMContentLoaded", async function () {
         paragraph.textContent = initialText || "";
         bubble.appendChild(paragraph);
 
-        const speakButton = document.createElement("button");
-        speakButton.type = "button";
-        speakButton.className = "btn-speak";
-        speakButton.title = "Nghe lại từng câu";
-        speakButton.innerHTML = `<i class="bi bi-volume-up"></i>`;
+        let speakButton = null;
+        if (!options.isError) {
+            speakButton = document.createElement("button");
+            speakButton.type = "button";
+            speakButton.className = "btn-speak";
+            speakButton.title = "Nghe lại từng câu";
+            speakButton.innerHTML = `<i class="bi bi-volume-up"></i>`;
 
-        speakButton.addEventListener("click", () => {
-            const textToSpeak = bubble.dataset.messageText || paragraph.textContent || "";
-            const langToSpeak = bubble.dataset.language || localStorage.getItem("responseLanguage") || "English";
-            speakMessageBySentences(textToSpeak, langToSpeak, speakButton);
-        });
+            speakButton.addEventListener("click", () => {
+                const textToSpeak = bubble.dataset.messageText || paragraph.textContent || "";
+                const langToSpeak = bubble.dataset.language || localStorage.getItem("responseLanguage") || "English";
+                speakMessageBySentences(textToSpeak, langToSpeak, speakButton);
+            });
 
-        bubble.appendChild(speakButton);
+            bubble.appendChild(speakButton);
+        }
+
         wrapper.appendChild(label);
         wrapper.appendChild(bubble);
         chatDisplay.appendChild(wrapper);
+
+        let ragBadgeEl = null;
 
         return {
             wrapper,
@@ -800,6 +855,24 @@ document.addEventListener("DOMContentLoaded", async function () {
             setText(fullText) {
                 bubble.dataset.messageText = fullText;
                 paragraph.textContent = fullText;
+            },
+            showRagBadge(badgeLabel, sources) {
+                if (ragBadgeEl) return;
+                ragBadgeEl = document.createElement("div");
+                ragBadgeEl.className = "chat-rag-badge";
+
+                const icon = document.createElement("i");
+                icon.className = "bi bi-journal-bookmark";
+                const text = document.createElement("span");
+                text.textContent = (badgeLabel && badgeLabel.trim()) || "Có tham khảo tri thức RAG";
+
+                if (Array.isArray(sources) && sources.length > 0) {
+                    ragBadgeEl.title = "Nguồn tham khảo: " + sources.join(" · ");
+                }
+
+                ragBadgeEl.appendChild(icon);
+                ragBadgeEl.appendChild(text);
+                wrapper.appendChild(ragBadgeEl);
             }
         };
     }
@@ -815,6 +888,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
+        hideWelcomeBanner();
         const wrapper = document.createElement("div");
         const label = document.createElement("span");
         const bubble = document.createElement("div");
@@ -890,7 +964,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <span class="spinner-border spinner-border-sm"
                       role="status"
                       aria-hidden="true"></span>
-                <span>Đang gửi...</span>
+                <span>Đang trả lời...</span>
             `;
             sendButton.classList.add("sending");
         } else {
@@ -914,7 +988,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             <div class="robot-message-content">
                 <span class="message-sender">
                     LingoPrep
-                    <span class="thinking-text">đang suy nghĩ</span>
+                    <span class="thinking-text">đang trả lời</span>
                 </span>
 
                 <div class="typing-bubble">
@@ -925,7 +999,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     </div>
 
                     <span class="typing-caption">
-                        Đang xử lý câu hỏi của bạn...
+                        Đang trả lời...
                     </span>
                 </div>
             </div>

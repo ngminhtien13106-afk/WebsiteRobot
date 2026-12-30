@@ -42,6 +42,15 @@ public final class RagModels {
     public boolean hasContext() {
       return promptBlock != null && !promptBlock.isBlank();
     }
+
+    public List<String> chunkIds() {
+      if (chunks == null || chunks.isEmpty()) {
+        return List.of();
+      }
+      return chunks.stream()
+          .map(c -> c.chunk().id())
+          .toList();
+    }
   }
 
   public record RagStatusResponse(

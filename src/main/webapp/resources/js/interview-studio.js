@@ -331,6 +331,7 @@ document.addEventListener("DOMContentLoaded", function () {
     currentTranslation: "",
     currentHints: [],
     completed: false,
+    isSubmitting: false,
     isListening: false,
     answerStartTime: null,
     timerInterval: null,
@@ -383,6 +384,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const repeatBtn = document.getElementById("ivRepeatBtn");
   const toggleTextModeBtn = document.getElementById("ivToggleTextModeBtn");
   const overtimeAlert = document.getElementById("ivOvertimeAlert");
+  const completedBanner = document.getElementById("ivCompletedBanner");
+  const completedEvaluateBtn = document.getElementById("ivCompletedEvaluateBtn");
   const answerInput = document.getElementById("ivAnswerInput");
   const submitAnswerBtn = document.getElementById("ivSubmitAnswerBtn");
   const logBody = document.getElementById("ivLogBody");
@@ -777,7 +780,8 @@ document.addEventListener("DOMContentLoaded", function () {
     session.currentQuestionText = turn.robotMessage;
     session.currentTranslation = turn.vietnameseTranslation || "";
     session.currentHints = turn.hints || [];
-    session.completed = Boolean(turn.completed);
+    const isSessionDone = Boolean(turn.sessionCompleted || turn.completed);
+    session.completed = isSessionDone;
 
     progressPill.textContent = `Câu ${turn.questionIndex + 1} / ${turn.totalQuestions}`;
     followUpPill.classList.toggle("iv-hidden", !turn.isFollowUp);
@@ -831,11 +835,20 @@ document.addEventListener("DOMContentLoaded", function () {
     if (session.completed) {
       submitAnswerBtn.disabled = true;
       micMainBtn.disabled = true;
-      finishNowBtn.textContent = "Xem báo cáo STAR";
-      setTimeout(runEvaluation, 900);
+      answerInput.disabled = true;
+      if (completedBanner) {
+        completedBanner.classList.remove("iv-hidden");
+      }
+      finishNowBtn.textContent = "Kết thúc & chấm điểm";
+      finishNowBtn.classList.add("is-highlighted");
     } else {
       submitAnswerBtn.disabled = false;
       micMainBtn.disabled = false;
+      answerInput.disabled = false;
+      if (completedBanner) {
+        completedBanner.classList.add("iv-hidden");
+      }
+      finishNowBtn.classList.remove("is-highlighted");
     }
   }
 
@@ -868,7 +881,14 @@ document.addEventListener("DOMContentLoaded", function () {
       const turn = await res.json();
 
       logBody.innerHTML = "";
+      session.isSubmitting = false;
+      session.completed = false;
+      answerInput.disabled = false;
+      if (completedBanner) {
+        completedBanner.classList.add("iv-hidden");
+      }
       finishNowBtn.textContent = "Kết thúc & chấm điểm";
+      finishNowBtn.classList.remove("is-highlighted");
       showStage("room");
       renderTurn(turn);
     } catch (err) {
@@ -880,12 +900,17 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   async function handleSubmitAnswer() {
+    if (session.isSubmitting || session.completed || !session.sessionId) {
+      return;
+    }
+
     const text = answerInput.value.trim();
     if (!text) {
       answerInput.focus();
       return;
     }
 
+    session.isSubmitting = true;
     stopListening();
     stopSpeaking();
     stopAnswerTimer();
@@ -895,7 +920,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     setRobotState("analyzing");
     submitAnswerBtn.disabled = true;
+    submitAnswerBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang xử lý...';
     micMainBtn.disabled = true;
+    answerInput.disabled = true;
 
     try {
       const res = await fetch("/api/interview/answer", {
@@ -914,8 +941,19 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (err) {
       alert("Không thể gửi câu trả lời: " + err.message);
       setRobotState("ready");
-      submitAnswerBtn.disabled = false;
-      micMainBtn.disabled = false;
+      if (!session.completed) {
+        submitAnswerBtn.disabled = false;
+        micMainBtn.disabled = false;
+        answerInput.disabled = false;
+      }
+    } finally {
+      session.isSubmitting = false;
+      submitAnswerBtn.innerHTML = '<i class="bi bi-send-fill"></i> Gửi câu trả lời';
+      if (session.completed) {
+        submitAnswerBtn.disabled = true;
+        micMainBtn.disabled = true;
+        answerInput.disabled = true;
+      }
     }
   }
 
@@ -965,6 +1003,9 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   finishNowBtn.addEventListener("click", runEvaluation);
+  if (completedEvaluateBtn) {
+    completedEvaluateBtn.addEventListener("click", runEvaluation);
+  }
 
   async function runEvaluation() {
     if (!session.sessionId) return;
@@ -974,6 +1015,9 @@ document.addEventListener("DOMContentLoaded", function () {
     setRobotState("analyzing");
     finishNowBtn.disabled = true;
     finishNowBtn.textContent = "Đang chấm điểm STAR...";
+    if (completedEvaluateBtn) {
+      completedEvaluateBtn.disabled = true;
+    }
 
     try {
       const res = await fetch("/api/interview/evaluate", {
@@ -992,6 +1036,9 @@ document.addEventListener("DOMContentLoaded", function () {
     } finally {
       finishNowBtn.disabled = false;
       finishNowBtn.textContent = "Kết thúc & chấm điểm";
+      if (completedEvaluateBtn) {
+        completedEvaluateBtn.disabled = false;
+      }
       setRobotState("ready");
     }
   }

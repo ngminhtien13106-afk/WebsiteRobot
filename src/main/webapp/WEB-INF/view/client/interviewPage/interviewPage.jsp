@@ -288,7 +288,7 @@
 
                 <div class="iv-setup-footer">
                   <div class="rag-footer-meta">
-                    <span class="iv-help">Gồm 4 câu hỏi khung + hỏi xoáy tự động 1–2 nhịp.</span>
+                    <span class="iv-help">Gồm 4 câu hỏi khung + tối đa 1 nhịp hỏi xoáy mỗi câu.</span>
                     <span id="ivRagStatusLine" class="rag-status-line iv-mono iv-hidden" aria-live="polite"></span>
                   </div>
                   <button type="button" id="ivStartBtn" class="iv-btn-primary">
@@ -379,6 +379,18 @@
                 <!-- Cảnh báo quá 2 phút 30 giây -->
                 <div id="ivOvertimeAlert" class="iv-overtime-alert iv-hidden">
                   Bạn đã trả lời vượt quá 02:30. Hãy chốt ngắn phần kết quả để giữ nhịp phỏng vấn gọn gàng.
+                </div>
+
+                <!-- Thông báo hoàn tất phiên phỏng vấn (khi sessionCompleted = true) -->
+                <div id="ivCompletedBanner" class="iv-completed-banner iv-hidden" role="status" aria-live="polite">
+                  <div class="iv-completed-banner-text">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>Đã hoàn tất buổi phỏng vấn</span>
+                  </div>
+                  <button type="button" id="ivCompletedEvaluateBtn" class="iv-btn-primary">
+                    <i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i>
+                    <span>Kết thúc &amp; chấm điểm</span>
+                  </button>
                 </div>
 
                 <!-- Khu điều khiển giọng nói + văn bản -->

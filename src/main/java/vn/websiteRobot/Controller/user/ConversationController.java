@@ -24,7 +24,7 @@ public class ConversationController {
     this.conversationService = conversationService;
   }
 
-  @RequestMapping("/page/conversation")
+  @RequestMapping({ "/page/conversation", "/history" })
   public String showConversationPage(Model model, @RequestParam(name = "page", defaultValue = "1") int page) {
     int safePage = Math.max(1, page);
     Pageable pageable = PageRequest.of(safePage - 1, 10);
