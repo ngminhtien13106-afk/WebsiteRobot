@@ -359,6 +359,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const progressPill = document.getElementById("ivProgressPill");
   const followUpPill = document.getElementById("ivFollowUpPill");
   const cvFocusPill = document.getElementById("ivCvFocusPill");
+  const ragContextPill = document.getElementById("ivRagContextPill");
+  const ragStatusLine = document.getElementById("ivRagStatusLine");
   const timerValue = document.getElementById("ivTimerValue");
   const timerWrap = document.getElementById("ivTimerWrap");
   const liveWpmValue = document.getElementById("ivLiveWpm");
@@ -458,6 +460,36 @@ document.addEventListener("DOMContentLoaded", function () {
     const btn = document.querySelector(`[data-language="${presetLang}"]`);
     if (btn) btn.click();
   }
+
+  // =========================
+  // LOCAL RAG STATUS LINE
+  // =========================
+  async function loadRagStatus() {
+    if (!ragStatusLine) return;
+    try {
+      const res = await fetch("/api/rag/status");
+      if (!res.ok) return;
+      const st = await res.json();
+      if (!st || !st.enabled) {
+        ragStatusLine.classList.add("iv-hidden");
+        return;
+      }
+      const providerLabel = st.activeProvider === "onnx"
+        ? "ONNX E5"
+        : (st.activeProvider === "ollama" ? "Ollama" : "Chế độ từ khóa");
+      let text = `RAG: ${providerLabel} · ${st.kbChunkCount} đoạn tri thức`;
+      if (st.activeSessionChunks > 0) {
+        text += ` · ${st.activeSessionChunks} đoạn CV`;
+      }
+      ragStatusLine.textContent = text;
+      ragStatusLine.classList.remove("iv-hidden");
+    } catch (_) {
+      // Bỏ qua nếu server tạm chưa sẵn sàng
+    }
+  }
+
+  loadRagStatus();
+  window.addEventListener("lp:rag-refresh", loadRagStatus);
 
   // =========================
   // VIEW SWITCHER & ROBOT STATE
@@ -758,6 +790,15 @@ document.addEventListener("DOMContentLoaded", function () {
         cvFocusPill.classList.add("iv-hidden");
       }
     }
+    if (ragContextPill) {
+      if (turn.ragContextLabel) {
+        ragContextPill.textContent = turn.ragContextLabel;
+        ragContextPill.classList.remove("iv-hidden");
+      } else {
+        ragContextPill.textContent = "";
+        ragContextPill.classList.add("iv-hidden");
+      }
+    }
     questionTextEl.textContent = turn.robotMessage;
 
     // Phụ đề 2 lớp có kiểm soát: mặc định ẨN bản dịch tiếng Việt
@@ -818,7 +859,8 @@ document.addEventListener("DOMContentLoaded", function () {
           speechRate: config.speechRate,
           bilingualMode: config.bilingualMode,
           jdSummary: jdTextarea ? jdTextarea.value.trim() : "",
-          cvProfile: window.LingoPrepCvIntake ? window.LingoPrepCvIntake.getCvProfile() : null
+          cvProfile: window.LingoPrepCvIntake ? window.LingoPrepCvIntake.getCvProfile() : null,
+          cvSessionId: window.LingoPrepCvIntake ? window.LingoPrepCvIntake.getCvSessionId() : null
         })
       });
 

@@ -17,6 +17,7 @@ import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.QuestionReviewDto;
 import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.SpeechMetricsDto;
 import vn.websiteRobot.Domain.DTO.interview.InterviewDtos.StarScoresDto;
 import vn.websiteRobot.Service.interview.InterviewQuestionBank.FrameworkQuestion;
+import vn.websiteRobot.Service.rag.RagService;
 
 /**
  * Chế độ 2: Chấm điểm cuối phiên bằng qwen3:1.7b (format="json", temperature=0.2)
@@ -33,12 +34,15 @@ public class InterviewEvaluationService {
 
   private final OllamaInterviewClient ollamaClient;
   private final SpeechMetricsAnalyzer metricsAnalyzer;
+  private final RagService ragService;
 
   public InterviewEvaluationService(
       OllamaInterviewClient ollamaClient,
-      SpeechMetricsAnalyzer metricsAnalyzer) {
+      SpeechMetricsAnalyzer metricsAnalyzer,
+      RagService ragService) {
     this.ollamaClient = ollamaClient;
     this.metricsAnalyzer = metricsAnalyzer;
+    this.ragService = ragService;
   }
 
   public InterviewReportDto evaluateSession(
@@ -206,8 +210,14 @@ public class InterviewEvaluationService {
         %s
         """.formatted(languageRule);
 
+    String ragReference = ragService.retrieveForEvaluation(sessionId, industry, entries);
+    String ragSection = (ragReference == null || ragReference.isBlank())
+        ? ""
+        : "\n\n" + ragReference + "\n";
+
     String userPrompt = "Industry: " + industry + ", Level: " + level + ", Interview Language: " + language
         + "\nAverage WPM: " + avgWpm + ", Total Fillers: " + totalFillers
+        + ragSection
         + "\n\nInterview Q&A:\n" + qaBlock;
 
     JsonNode json = ollamaClient.generateEvaluationJson(List.of(

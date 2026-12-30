@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvProjectDto;
 import vn.websiteRobot.Domain.DTO.interview.CvDtos.CvSummaryResponse;
+import vn.websiteRobot.Service.rag.RagService;
 
 /**
  * Tiền xử lý văn bản CV/JD và rút trích cấu trúc 5-7 ý chính, kỹ năng cốt lõi,
@@ -56,35 +57,53 @@ public class CvSummarizationService {
   private final CvDocumentTextExtractor documentExtractor;
   private final OllamaInterviewClient ollamaClient;
   private final DocumentSummaryExtractor plainTextExtractor;
+  private final RagService ragService;
 
   public CvSummarizationService(
       CvDocumentTextExtractor documentExtractor,
       OllamaInterviewClient ollamaClient,
-      DocumentSummaryExtractor plainTextExtractor) {
+      DocumentSummaryExtractor plainTextExtractor,
+      RagService ragService) {
     this.documentExtractor = documentExtractor;
     this.ollamaClient = ollamaClient;
     this.plainTextExtractor = plainTextExtractor;
+    this.ragService = ragService;
   }
 
   public CvSummaryResponse extractAndSummarize(MultipartFile file) {
+    return extractAndSummarize(file, null, null);
+  }
+
+  public CvSummaryResponse extractAndSummarize(MultipartFile file, String sessionId, String industry) {
     String rawText = documentExtractor.extractText(file);
     String sourceName = file.getOriginalFilename() != null ? file.getOriginalFilename().trim() : "cv-upload";
-    return summarizeRawText(rawText, sourceName);
+    return summarizeRawText(rawText, sourceName, sessionId, industry);
   }
 
   public CvSummaryResponse summarizeRawText(String rawText, String sourceName) {
+    return summarizeRawText(rawText, sourceName, null, null);
+  }
+
+  public CvSummaryResponse summarizeRawText(String rawText, String sourceName, String sessionId, String industry) {
     if (rawText == null || rawText.isBlank()) {
       throw new IllegalArgumentException("Nội dung CV/JD không được để trống.");
     }
 
     String safeSource = (sourceName == null || sourceName.isBlank()) ? "CV văn bản" : sourceName.trim();
+    int indexedChunks = 0;
+    if (sessionId != null && !sessionId.isBlank()) {
+      indexedChunks = ragService.indexCvForSession(sessionId, rawText, safeSource, industry);
+    }
+
     String preparedText = preprocessForSmallModel(rawText);
 
+    CvSummaryResponse result;
     try {
-      return summarizeWithOllama(preparedText, safeSource);
+      result = summarizeWithOllama(preparedText, safeSource, indexedChunks);
     } catch (Exception ignored) {
-      return buildFallbackSummary(preparedText, safeSource);
+      result = buildFallbackSummary(preparedText, safeSource, indexedChunks);
     }
+    return result;
   }
 
   /**
@@ -141,7 +160,7 @@ public class CvSummarizationService {
     return result;
   }
 
-  private CvSummaryResponse summarizeWithOllama(String preparedText, String sourceName) {
+  private CvSummaryResponse summarizeWithOllama(String preparedText, String sourceName, int indexedChunks) {
     String systemPrompt = """
         /no_think
         You are an expert technical recruiter extracting concise, factual interview notes from a candidate CV or JD.
@@ -176,7 +195,7 @@ public class CvSummarizationService {
     List<CvProjectDto> projects = readProjects(json.path("projects"));
 
     // Bổ sung fallback từng phần nếu model nhỏ trả thiếu trường
-    CvSummaryResponse fallback = buildFallbackSummary(preparedText, sourceName);
+    CvSummaryResponse fallback = buildFallbackSummary(preparedText, sourceName, indexedChunks);
 
     if (skills.isEmpty()) {
       skills = fallback.coreSkills();
@@ -198,14 +217,18 @@ public class CvSummarizationService {
       bullets = new ArrayList<>(bullets.subList(0, MAX_BULLETS));
     }
 
-    return new CvSummaryResponse(bullets, skills, projects, true, sourceName);
+    return new CvSummaryResponse(bullets, skills, projects, true, sourceName, indexedChunks);
   }
 
   public CvSummaryResponse buildFallbackSummary(String preparedText, String sourceName) {
+    return buildFallbackSummary(preparedText, sourceName, 0);
+  }
+
+  public CvSummaryResponse buildFallbackSummary(String preparedText, String sourceName, int indexedChunks) {
     List<String> skills = extractSkillsFallback(preparedText);
     List<CvProjectDto> projects = extractProjectsFallback(preparedText, skills);
     List<String> bullets = buildFallbackBullets(preparedText, skills, projects);
-    return new CvSummaryResponse(bullets, skills, projects, false, sourceName);
+    return new CvSummaryResponse(bullets, skills, projects, false, sourceName, indexedChunks);
   }
 
   private List<String> extractSkillsFallback(String text) {

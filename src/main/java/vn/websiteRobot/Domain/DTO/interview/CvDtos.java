@@ -23,7 +23,8 @@ public final class CvDtos {
       @JsonProperty("core_skills") @JsonAlias("coreSkills") List<String> coreSkills,
       @JsonProperty("projects") List<CvProjectDto> projects,
       @JsonProperty("summarized_by_ai") @JsonAlias("summarizedByAi") boolean summarizedByAi,
-      @JsonProperty("source_name") @JsonAlias("sourceName") String sourceName) {
+      @JsonProperty("source_name") @JsonAlias("sourceName") String sourceName,
+      @JsonProperty("rag_chunk_count") @JsonAlias("ragChunkCount") int ragChunkCount) {
   }
 
   public record CvProfileDto(
@@ -34,6 +35,8 @@ public final class CvDtos {
 
   public record SummarizeTextRequest(
       String rawText,
-      String sourceName) {
+      String sourceName,
+      String sessionId,
+      String industry) {
   }
 }

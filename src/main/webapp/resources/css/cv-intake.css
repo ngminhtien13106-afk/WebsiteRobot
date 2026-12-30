@@ -560,6 +560,50 @@
   white-space: nowrap;
 }
 
+/* Local RAG minimal status line & live room badge */
+.rag-footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rag-footer-meta .iv-help {
+  margin-top: 0;
+}
+
+.rag-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--iv-ink-muted, #687078);
+}
+
+.rag-status-line::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--iv-accent, #0F766E);
+  flex-shrink: 0;
+}
+
+.rag-context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--iv-border, #E4E4DF);
+  background: var(--iv-surface-soft, #FAFAF7);
+  color: var(--iv-ink-sec, #484E56);
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 100%;
+}
+
 /* =========================================================
    RESPONSIVE (768px & 390px)
 ========================================================= */

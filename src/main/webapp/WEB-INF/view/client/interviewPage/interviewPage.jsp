@@ -287,7 +287,10 @@
                 </div>
 
                 <div class="iv-setup-footer">
-                  <span class="iv-help">Gồm 4 câu hỏi khung + hỏi xoáy tự động 1 nhịp.</span>
+                  <div class="rag-footer-meta">
+                    <span class="iv-help">Gồm 4 câu hỏi khung + hỏi xoáy tự động 1–2 nhịp.</span>
+                    <span id="ivRagStatusLine" class="rag-status-line iv-mono iv-hidden" aria-live="polite"></span>
+                  </div>
                   <button type="button" id="ivStartBtn" class="iv-btn-primary">
                     <i class="bi bi-play-fill"></i>
                     <span>Bắt đầu buổi phỏng vấn</span>
@@ -306,6 +309,7 @@
                 <span id="ivProgressPill" class="iv-progress-pill iv-mono">Câu 1 / 4</span>
                 <span id="ivFollowUpPill" class="iv-followup-pill iv-hidden">Hỏi xoáy 1 nhịp</span>
                 <span id="ivCvFocusPill" class="cv-focus-pill iv-hidden"></span>
+                <span id="ivRagContextPill" class="rag-context-pill iv-hidden"></span>
               </div>
 
               <div class="iv-telemetry-bar iv-mono">

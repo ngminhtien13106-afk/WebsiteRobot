@@ -58,7 +58,7 @@ public class OllamaInterviewClient {
         "temperature", 0.45,
         "top_p", 0.85,
         "repeat_penalty", 1.15,
-        "num_ctx", 4096,
+        "num_ctx", 2048,
         "num_predict", 180);
 
     boolean useFallbackDirectly = !interviewModel.equals(evaluationModel)

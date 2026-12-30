@@ -103,12 +103,31 @@
 
     // State
     let cvProfile = null;
+    let cvDraftSessionId = null;
     let activeStream = null;
     let capturedBlob = null;
     let capturedPreviewUrl = null;
     let isBusy = false;
 
-    // Expose CV profile cleanly for interview-studio.js
+    function ensureDraftSessionId() {
+      if (!cvDraftSessionId) {
+        cvDraftSessionId = (global.crypto && typeof global.crypto.randomUUID === "function")
+          ? "cvdraft-" + global.crypto.randomUUID()
+          : "cvdraft-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+      }
+      return cvDraftSessionId;
+    }
+
+    function getSelectedIndustry() {
+      const selected = document.querySelector("[data-industry].is-selected");
+      return selected ? selected.getAttribute("data-industry") : "IT";
+    }
+
+    function notifyRagUpdated() {
+      global.dispatchEvent(new CustomEvent("lp:rag-refresh"));
+    }
+
+    // Expose CV profile & draft sessionId cleanly for interview-studio.js
     global.LingoPrepCvIntake = {
       getCvProfile: function () {
         if (!cvProfile) return null;
@@ -124,6 +143,9 @@
           core_skills: cvProfile.core_skills || [],
           projects: cvProfile.projects || []
         };
+      },
+      getCvSessionId: function () {
+        return cvDraftSessionId;
       },
       clearCvProfile: function () {
         clearCvState(true);
@@ -298,9 +320,12 @@
       }
 
       summaryCard.classList.remove("iv-hidden");
+      notifyRagUpdated();
     }
 
     function clearCvState(clearTextarea) {
+      const oldSessionId = cvDraftSessionId;
+      cvDraftSessionId = null;
       cvProfile = null;
       hideFileChip();
       hideProgress();
@@ -312,6 +337,12 @@
       if (cameraFallbackInput) cameraFallbackInput.value = "";
       if (clearTextarea) {
         jdInput.value = "";
+      }
+      if (oldSessionId) {
+        fetch("/api/cv/session/" + encodeURIComponent(oldSessionId), { method: "DELETE" })
+          .finally(notifyRagUpdated);
+      } else {
+        notifyRagUpdated();
       }
     }
 
@@ -364,7 +395,9 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rawText: rawText,
-          sourceName: sourceName
+          sourceName: sourceName,
+          sessionId: ensureDraftSessionId(),
+          industry: getSelectedIndustry()
         })
       });
 
@@ -385,6 +418,8 @@
       try {
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("sessionId", ensureDraftSessionId());
+        formData.append("industry", getSelectedIndustry());
 
         const response = await fetch("/api/cv/extract-and-summarize", {
           method: "POST",

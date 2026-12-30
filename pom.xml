@@ -142,6 +142,18 @@
 			<version>5.3.0</version>
 		</dependency>
 
+		<!-- Local RAG sieu nhe (ONNX Runtime int8 + HuggingFace Tokenizer) -->
+		<dependency>
+			<groupId>com.microsoft.onnxruntime</groupId>
+			<artifactId>onnxruntime</artifactId>
+			<version>1.19.2</version>
+		</dependency>
+		<dependency>
+			<groupId>ai.djl.huggingface</groupId>
+			<artifactId>tokenizers</artifactId>
+			<version>0.30.0</version>
+		</dependency>
+
 	</dependencies>
 
 	<build>

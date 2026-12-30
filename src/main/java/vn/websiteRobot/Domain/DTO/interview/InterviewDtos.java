@@ -18,7 +18,8 @@ public final class InterviewDtos {
       Double speechRate,
       Boolean bilingualMode,
       String jdSummary,
-      CvProfileDto cvProfile) {
+      CvProfileDto cvProfile,
+      String cvSessionId) {
   }
 
   public record SubmitAnswerRequest(
@@ -66,7 +67,8 @@ public final class InterviewDtos {
       List<String> hints,
       SpeechMetricsDto metrics,
       String modelUsed,
-      String cvFocusProject) {
+      String cvFocusProject,
+      String ragContextLabel) {
   }
 
   public record StarScoresDto(

@@ -25,6 +25,8 @@ import vn.websiteRobot.Service.ChatHistoryService;
 import vn.websiteRobot.Service.ConversationService;
 import vn.websiteRobot.Service.interview.InterviewEvaluationService.AnsweredEntry;
 import vn.websiteRobot.Service.interview.InterviewQuestionBank.FrameworkQuestion;
+import vn.websiteRobot.Service.rag.RagModels.RagContextResult;
+import vn.websiteRobot.Service.rag.RagService;
 
 /**
  * Điều phối trạng thái buổi phỏng vấn trực tiếp:
@@ -35,7 +37,8 @@ import vn.websiteRobot.Service.interview.InterviewQuestionBank.FrameworkQuestion
 @Service
 public class InterviewSessionService {
 
-  private static final int MAX_RECENT_TURNS = 8;
+  // Tối đa 4 cặp hỏi-đáp (8 tin nhắn gần nhất) để giữ KV cache gọn trên máy 8 GB RAM
+  private static final int MAX_RECENT_TURNS = 4;
   private static final long SESSION_TTL_MS = 2 * 60 * 60 * 1000L; // 2 giờ
   private static final int MAX_ACTIVE_SESSIONS = 200;
 
@@ -100,6 +103,7 @@ public class InterviewSessionService {
   private final InterviewEvaluationService evaluationService;
   private final ConversationService conversationService;
   private final ChatHistoryService chatHistoryService;
+  private final RagService ragService;
 
   public InterviewSessionService(
       InterviewQuestionBank questionBank,
@@ -108,7 +112,8 @@ public class InterviewSessionService {
       OllamaInterviewClient ollamaClient,
       InterviewEvaluationService evaluationService,
       ConversationService conversationService,
-      ChatHistoryService chatHistoryService) {
+      ChatHistoryService chatHistoryService,
+      RagService ragService) {
     this.questionBank = questionBank;
     this.jdExtractor = jdExtractor;
     this.metricsAnalyzer = metricsAnalyzer;
@@ -116,6 +121,7 @@ public class InterviewSessionService {
     this.evaluationService = evaluationService;
     this.conversationService = conversationService;
     this.chatHistoryService = chatHistoryService;
+    this.ragService = ragService;
   }
 
   public InterviewTurnResponse startSession(StartInterviewRequest req) {
@@ -138,6 +144,13 @@ public class InterviewSessionService {
 
     String sessionId = UUID.randomUUID().toString();
     Long conversationId = tryCreateConversation();
+
+    // Gắn kho CV_JD đã lập chỉ mục ở bước setup vào đúng sessionId buổi phỏng vấn,
+    // hoặc tự lập chỉ mục văn bản JD/CV người dùng dán tay trong textarea.
+    boolean boundDraft = ragService.bindDraftCvSession(req.cvSessionId(), sessionId);
+    if (!boundDraft && req.jdSummary() != null && !req.jdSummary().isBlank()) {
+      ragService.indexCvForSession(sessionId, req.jdSummary(), "JD/CV dán trực tiếp", industry);
+    }
 
     SessionState state = new SessionState(
         sessionId, conversationId, industry, level, language, personality,
@@ -162,7 +175,8 @@ public class InterviewSessionService {
         firstQ.hints(),
         null,
         firstProject != null ? "cv-project-bank" : "framework-bank",
-        firstProject != null ? firstProject.name() : null);
+        firstProject != null ? firstProject.name() : null,
+        firstProject != null ? "Đối chiếu chi tiết CV" : null);
   }
 
   public InterviewTurnResponse submitAnswer(SubmitAnswerRequest req) {
@@ -182,10 +196,14 @@ public class InterviewSessionService {
 
     boolean needsFollowUp = shouldAskFollowUp(state, currentProject, answerText, metrics);
 
+    // Truy xuất RAG ghép (câu hỏi hiện tại + câu trả lời vừa nói) để không mất ngữ cảnh khi ứng viên nói ngắn
+    RagContextResult ragCtx = ragService.retrieveForInterviewTurn(
+        state.sessionId, state.industry, currentQ.questionText(), answerText);
+
     if (needsFollowUp) {
       state.followUpCountForCurrent++;
       OllamaInterviewClient.GenerationResult followUp = generateFollowUpTurn(
-          state, currentQ, currentProject, answerText, state.followUpCountForCurrent);
+          state, currentQ, currentProject, answerText, state.followUpCountForCurrent, ragCtx);
       recordAssistantTurn(state, followUp.text());
       trySaveHistory(state.conversationId, answerText, followUp.text());
 
@@ -202,7 +220,8 @@ public class InterviewSessionService {
           currentQ.hints(),
           metrics,
           followUp.modelUsed(),
-          currentProject != null ? currentProject.name() : null);
+          currentProject != null ? currentProject.name() : null,
+          ragCtx.badgeLabel());
     }
 
     // Chuyển sang câu hỏi khung kế tiếp hoặc kết thúc buổi phỏng vấn
@@ -228,12 +247,13 @@ public class InterviewSessionService {
           List.of(),
           metrics,
           "session-complete",
+          null,
           null);
     }
 
     FrameworkQuestion nextQ = state.questions.get(state.currentIndex);
     CvProjectDto nextProject = state.projectByQuestionId.get(nextQ.id());
-    OllamaInterviewClient.GenerationResult nextTurn = generateTransitionToNextQuestion(state, nextQ, nextProject);
+    OllamaInterviewClient.GenerationResult nextTurn = generateTransitionToNextQuestion(state, nextQ, nextProject, ragCtx);
     recordAssistantTurn(state, nextTurn.text());
     trySaveHistory(state.conversationId, answerText, nextTurn.text());
 
@@ -250,7 +270,8 @@ public class InterviewSessionService {
         nextQ.hints(),
         metrics,
         nextTurn.modelUsed(),
-        nextProject != null ? nextProject.name() : null);
+        nextProject != null ? nextProject.name() : null,
+        ragCtx.badgeLabel());
   }
 
   public InterviewReportDto evaluateSession(String sessionId) {
@@ -417,7 +438,12 @@ public class InterviewSessionService {
       FrameworkQuestion currentQ,
       CvProjectDto currentProject,
       String candidateAnswer,
-      int followUpStep) {
+      int followUpStep,
+      RagContextResult ragCtx) {
+
+    String ragBlock = (ragCtx != null && ragCtx.hasContext())
+        ? "\n\n" + ragCtx.promptBlock()
+        : "";
 
     String instruction;
     if (currentProject != null) {
@@ -425,11 +451,13 @@ public class InterviewSessionService {
       instruction = buildLiveSystemPrompt(state)
           + "\nActive CV Project (stay strictly grounded in this project):\n"
           + formatCompactProjectContext(currentProject)
+          + ragBlock
           + "\nCurrent task: Acknowledge the candidate's answer in 1 short sentence, then ask ONE sharp follow-up question about project \""
           + currentProject.name() + "\" focusing on: " + probeFocus
           + "\nReference angle: " + currentProject.probeAngle();
     } else {
       instruction = buildLiveSystemPrompt(state)
+          + ragBlock
           + "\nCurrent task: The candidate's answer is brief or missing concrete role/metrics. "
           + "Acknowledge in 1 short sentence and ask ONE focused follow-up question probing their personal action or measurable result on the SAME topic. "
           + "Reference follow-up idea: " + currentQ.followUpPrompt();
@@ -454,14 +482,19 @@ public class InterviewSessionService {
   private OllamaInterviewClient.GenerationResult generateTransitionToNextQuestion(
       SessionState state,
       FrameworkQuestion nextQ,
-      CvProjectDto nextProject) {
+      CvProjectDto nextProject,
+      RagContextResult ragCtx) {
 
     String projectHint = nextProject != null
         ? "\nNext question targets CV project:\n" + formatCompactProjectContext(nextProject)
         : "";
+    String ragBlock = (ragCtx != null && ragCtx.hasContext())
+        ? "\n\n" + ragCtx.promptBlock()
+        : "";
 
     String instruction = buildLiveSystemPrompt(state)
         + projectHint
+        + ragBlock
         + "\nCurrent task: Give a 1-sentence natural acknowledgement of the candidate's previous answer, "
         + "then ask this EXACT next interview question (keep its project name and meaning intact): \""
         + nextQ.questionText() + "\"";
@@ -762,14 +795,24 @@ public class InterviewSessionService {
 
   private void evictExpiredSessions() {
     long cutoff = System.currentTimeMillis() - SESSION_TTL_MS;
-    sessions.entrySet().removeIf(entry -> entry.getValue().lastAccessedAt < cutoff);
+    List<String> expiredIds = sessions.entrySet().stream()
+        .filter(entry -> entry.getValue().lastAccessedAt < cutoff)
+        .map(Map.Entry::getKey)
+        .toList();
+    for (String expiredId : expiredIds) {
+      sessions.remove(expiredId);
+      ragService.clearSessionCv(expiredId);
+    }
     if (sessions.size() > MAX_ACTIVE_SESSIONS) {
       sessions.entrySet().stream()
           .sorted((a, b) -> Long.compare(a.getValue().lastAccessedAt, b.getValue().lastAccessedAt))
           .limit(sessions.size() - MAX_ACTIVE_SESSIONS)
           .map(Map.Entry::getKey)
           .toList()
-          .forEach(sessions::remove);
+          .forEach(id -> {
+            sessions.remove(id);
+            ragService.clearSessionCv(id);
+          });
     }
   }
 
