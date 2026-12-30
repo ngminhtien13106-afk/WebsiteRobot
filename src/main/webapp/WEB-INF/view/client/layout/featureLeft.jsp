@@ -102,13 +102,12 @@
                 aria-label="Nguồn giọng nói và nhận diện">
                 <button type="button" class="iv-choice-btn is-selected" data-voice-engine="webspeech"
                   aria-pressed="true">
-                  <span>Web Speech API</span>
-                  <small>Chạy ngay trên trình duyệt</small>
+                  <span>Giọng nói trình duyệt</span>
+
                 </button>
-                <button type="button" class="iv-choice-btn" data-voice-engine="gateway"
-                  aria-pressed="false">
-                  <span>FastAPI AI Gateway</span>
-                  <small>Whisper + Supertonic cục bộ</small>
+                <button type="button" class="iv-choice-btn" data-voice-engine="gateway" aria-pressed="false">
+                  <span>Giọng nói hệ thống</span>
+
                 </button>
               </div>
             </div>
