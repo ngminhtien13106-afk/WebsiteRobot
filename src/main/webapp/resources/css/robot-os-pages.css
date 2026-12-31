@@ -1,0 +1,1497 @@
+/* =========================================================
+   LINGOPREP OS — 4 EMBEDDED ROBOT SCREEN LAYOUTS
+   1) /           Standby Console (Visor + Pet + Quick Action Tiles)
+   2) /chat       Direct Dialogue Console (Compact Touch Sidebar + Chat)
+   3) /interview  Setup (1024x600 Zero-Scroll) | Live Studio | Telemetry Report
+   4) /history    Session Log Card Grid + Saved Conversation Log
+========================================================= */
+
+/* Shared workspace container inside Robot OS Shell */
+.lp-stage,
+.iv-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+}
+
+.lp-stage > .lp-panel--workspace,
+.lp-stage > .lp-panel--workspace.is-active {
+  padding: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.lp-stage .lp-container,
+.iv-main .iv-container {
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   PAGE 1: STANDBY CONSOLE (/)
+========================================================= */
+.ros-home-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.ros-standby-stage {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  border-radius: var(--ros-radius-lg);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.ros-standby-visor-wrap {
+  width: min(100%, 440px);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ros-standby-visor-wrap .ros-visor-screen {
+  aspect-ratio: 320 / 154;
+}
+
+.ros-standby-greeting {
+  width: 100%;
+  max-width: 500px;
+  padding: 13px 18px;
+  border-radius: 16px;
+  background: var(--ros-tile);
+  border: 1px solid var(--ros-border);
+  color: var(--ros-ink);
+  font-size: clamp(15px, 1.45vw, 18px);
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  margin: 0;
+}
+
+.ros-standby-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  font-size: 13px;
+  color: var(--ros-muted);
+}
+
+.ros-standby-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ros-standby-meta i {
+  color: var(--ros-accent);
+}
+
+/* Right Quick Action Touch Tiles */
+.ros-home-tiles {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ros-tile-primary {
+  flex: 1.15 1 0;
+  min-height: 124px;
+  padding: 20px 22px;
+  border-radius: var(--ros-radius-lg);
+  border: 1px solid var(--ros-accent);
+  background: var(--ros-accent);
+  color: var(--ros-accent-ink);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+
+.ros-tile-primary:hover {
+  background: var(--ros-accent-hover);
+  border-color: var(--ros-accent-hover);
+  color: var(--ros-accent-ink);
+}
+
+.ros-tile-primary:active,
+.ros-tile-secondary:active,
+.ros-tile-compact:active {
+  transform: scale(0.99);
+}
+
+.ros-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ros-tile-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+.ros-tile-primary .ros-tile-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--ros-accent-ink);
+}
+
+html[data-theme="dark"] .ros-tile-primary .ros-tile-icon {
+  background: rgba(7, 20, 18, 0.18);
+}
+
+.ros-tile-arrow {
+  font-size: 20px;
+  opacity: 0.85;
+}
+
+.ros-tile-title {
+  margin: 0;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.ros-tile-desc {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  opacity: 0.9;
+}
+
+.ros-tile-secondary {
+  flex: 1 1 0;
+  min-height: 112px;
+  padding: 18px 22px;
+  border-radius: var(--ros-radius-lg);
+  border: 1px solid var(--ros-border);
+  background: var(--ros-surface);
+  color: var(--ros-ink);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.14s ease;
+}
+
+.ros-tile-secondary:hover {
+  border-color: var(--ros-accent);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+}
+
+.ros-tile-secondary .ros-tile-icon {
+  background: var(--ros-accent-soft);
+  border: 1px solid var(--ros-accent-border);
+  color: var(--ros-accent);
+}
+
+.ros-tile-secondary .ros-tile-desc {
+  color: var(--ros-muted);
+}
+
+.ros-home-subrow {
+  flex: 0.72 1 0;
+  min-height: 92px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ros-tile-compact {
+  padding: 14px 16px;
+  border-radius: var(--ros-radius-md);
+  border: 1px solid var(--ros-border);
+  background: var(--ros-surface);
+  color: var(--ros-ink);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+a.ros-tile-compact:hover {
+  border-color: var(--ros-accent);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+}
+
+.ros-tile-compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ros-tile-compact-head i {
+  color: var(--ros-accent);
+  font-size: 17px;
+}
+
+.ros-tile-compact-sub {
+  font-size: 12.5px;
+  color: var(--ros-muted);
+  line-height: 1.35;
+}
+
+.ros-lang-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ros-lang-pill {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--ros-tile);
+  border: 1px solid var(--ros-border);
+  color: var(--ros-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Harmonize Pet Companion inside Standby Console (sits inside left stage, never overlaps right tiles) */
+.lp-pet-layer {
+  z-index: 95;
+}
+
+.lp-pet-dock {
+  left: 112px;
+  right: auto;
+  bottom: 26px !important;
+  background: var(--ros-tile);
+  border: 1px solid var(--ros-border);
+  border-radius: 12px;
+  padding: 6px 10px 6px 12px;
+}
+
+@media (max-width: 899px) {
+  .lp-pet-dock {
+    left: auto;
+    right: 12px;
+    bottom: 74px !important;
+  }
+}
+
+/* =========================================================
+   PAGE 2: DIRECT DIALOGUE CONSOLE (/chat)
+========================================================= */
+.ros-chat-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 12px;
+  position: relative;
+}
+
+.ros-chat-sidebar-col,
+.ros-chat-main-col {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ros-chat-layout .rm-sidebar {
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+}
+
+.ros-chat-visor-panel {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--ros-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ros-chat-visor-panel .ros-visor-bezel {
+  width: 100%;
+  padding: 5px;
+  border-radius: 16px;
+}
+
+.ros-chat-visor-panel .ros-visor-screen {
+  aspect-ratio: 220 / 92;
+  border-radius: 12px;
+}
+
+.ros-chat-visor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ros-ink-sec);
+  text-align: center;
+}
+
+.ros-chat-layout .rm-sidebar-body {
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ros-chat-layout .rm-sidebar-section {
+  margin-bottom: 0;
+}
+
+.ros-chat-layout .rm-sidebar-heading {
+  padding: 0 2px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ros-muted);
+}
+
+/* Compact Touch Grid for Languages (no inner scroll needed) */
+.ros-lang-touch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ros-lang-touch-grid .rm-sidebar-item {
+  min-height: 40px;
+  padding: 6px 8px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ros-lang-touch-grid .rm-sidebar-item i {
+  display: none;
+}
+
+.ros-lang-touch-grid .rm-sidebar-item:hover {
+  background: var(--ros-tile-hover);
+  border-color: var(--ros-border-strong);
+}
+
+.ros-lang-touch-grid .rm-sidebar-item.active {
+  background: var(--ros-accent-soft);
+  border-color: var(--ros-accent);
+  color: var(--ros-accent);
+}
+
+.ros-speak-touch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ros-speak-touch-grid .rm-sidebar-item[data-language="auto"] {
+  grid-column: 1 / -1;
+}
+
+.ros-speak-touch-grid .rm-sidebar-item {
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 6px;
+  margin: 0;
+  border-radius: 9px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+  font-size: 12px;
+  font-weight: 600;
+  justify-content: center;
+  gap: 5px;
+}
+
+.ros-speak-touch-grid .rm-sidebar-item i {
+  font-size: 12px;
+}
+
+.ros-speak-touch-grid .rm-sidebar-item.active {
+  background: var(--ros-accent-soft);
+  border-color: var(--ros-accent);
+  color: var(--ros-accent);
+}
+
+.ros-chat-layout .iv-choice-row--stack {
+  gap: 6px;
+}
+
+.ros-chat-layout .iv-choice-btn {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  justify-content: center;
+}
+
+.ros-chat-layout .rm-chat-card {
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+}
+
+.ros-chat-layout .chat-header {
+  padding: 10px 14px;
+  min-height: 54px;
+  gap: 10px;
+  background: var(--ros-surface);
+  border-bottom: 1px solid var(--ros-border);
+}
+
+.ros-chat-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ros-drawer-toggle-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ros-ai-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: var(--ros-tile);
+  border: 1px solid var(--ros-border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ros-ink);
+  white-space: nowrap;
+}
+
+.ros-chat-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ros-chat-layout .web-search-toggle {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ros-chat-layout .btn-new-chat {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ros-chat-layout .chat-scroll-shell,
+.ros-chat-layout .chat-display-area {
+  background: var(--ros-bg);
+}
+
+.ros-chat-layout .chat-bubble {
+  padding: 13px 17px;
+  border-radius: 16px;
+  font-size: 15.5px;
+  line-height: 1.62;
+}
+
+.ros-chat-layout .chat-bubble-user {
+  color: var(--ros-accent-ink);
+}
+
+.ros-chat-layout .btn-speak {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.ros-chat-layout .chat-composer-wrapper {
+  padding: 10px 14px 12px;
+  background: var(--ros-surface);
+  border-top: 1px solid var(--ros-border);
+}
+
+.ros-chat-layout .composer-toolbar {
+  margin-bottom: 6px;
+}
+
+.ros-chat-layout .chat-composer {
+  padding: 6px 7px 6px 8px;
+  border-radius: 14px;
+  gap: 8px;
+  background: var(--ros-tile);
+  border: 1px solid var(--ros-border);
+}
+
+.ros-chat-layout .mic-button {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 11px;
+  font-size: 18px;
+}
+
+.ros-chat-layout .chat-input {
+  height: 46px;
+  font-size: 15px;
+  padding: 0 6px;
+}
+
+.ros-chat-layout .btn-send-chat {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 14.5px;
+  color: var(--ros-accent-ink);
+}
+
+/* =========================================================
+   PAGE 3: INTERVIEW STUDIO (/interview) — 3 MODES
+========================================================= */
+
+/* 3A. SETUP VIEW — ZERO VERTICAL SCROLL FROM 1024x600 UP */
+#ivSetupView {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#ivSetupView .iv-setup-header {
+  flex: 0 0 auto;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+#ivSetupView .iv-setup-header h1 {
+  margin: 0;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#ivSetupView .iv-setup-header p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ros-muted);
+}
+
+#ivSetupView .iv-setup-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+#ivSetupView .iv-setup-card {
+  height: 100%;
+  min-height: 0;
+  padding: 14px 16px;
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow: hidden;
+}
+
+#ivSetupView .iv-field-group {
+  margin-bottom: 0;
+}
+
+#ivSetupView .iv-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ros-ink-sec);
+  margin-bottom: 5px;
+}
+
+#ivSetupView .iv-choice-row {
+  gap: 7px;
+}
+
+#ivSetupView .iv-choice-btn {
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.28;
+  justify-content: center;
+}
+
+#ivSetupView .iv-choice-btn small {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+#ivSetupView .iv-toggle-grid {
+  margin-bottom: 0;
+  gap: 8px;
+}
+
+#ivSetupView .iv-toggle-card {
+  padding: 9px 11px;
+  border-radius: 12px;
+}
+
+#ivSetupView .iv-setup-jd-group {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#ivSetupView .cv-field-head {
+  margin-bottom: 6px;
+}
+
+#ivSetupView .cv-plus-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+#ivSetupView .iv-setup-textarea {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 76px;
+  max-height: none;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  resize: none;
+}
+
+#ivSetupView .cv-summary-card {
+  margin-top: 8px;
+  max-height: 116px;
+  overflow-y: auto;
+}
+
+#ivSetupView .iv-setup-footer {
+  margin-top: 0;
+  padding-top: 10px;
+  gap: 8px;
+}
+
+#ivSetupView .iv-start-btn {
+  min-height: 48px;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ros-accent-ink);
+}
+
+/* 3B. LIVE STUDIO (#ivRoomView) — ROBOT STAGE CONSOLE */
+#ivRoomView {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#ivRoomView .iv-room-topbar {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: var(--ros-radius-md);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  gap: 8px 12px;
+}
+
+#ivRoomView .iv-telemetry-bar {
+  gap: 8px 10px;
+  font-size: 13px;
+}
+
+.ros-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  color: var(--ros-ink);
+  font-family: var(--ros-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ros-topbar-btn:hover,
+.ros-topbar-btn.is-active {
+  background: var(--ros-accent-soft);
+  border-color: var(--ros-accent);
+  color: var(--ros-accent);
+}
+
+body.ros-focus-mode #rsFocusModeBtn {
+  background: var(--ros-warn-soft);
+  border-color: var(--ros-warn-border);
+  color: var(--ros-warn);
+}
+
+#ivRoomView #ivFinishNowBtn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#ivRoomView .iv-room-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+#ivRoomView .iv-room-grid.is-log-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#ivRoomView .iv-room-grid.is-log-collapsed .iv-log-card {
+  display: none;
+}
+
+#ivRoomView .iv-stage-card {
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  padding: 14px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.ros-live-center {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.ros-live-visor-wrap {
+  width: min(100%, 370px);
+}
+
+body.ros-focus-mode .ros-live-visor-wrap {
+  width: min(100%, 420px);
+}
+
+#ivRobotBox.ros-visor-screen {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 320 / 142;
+}
+
+#ivRoomView .iv-state-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ros-accent-border);
+  background: var(--ros-accent-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0;
+}
+
+#ivRoomView .iv-state-label[data-state="listening"] {
+  border-color: var(--ros-warn-border);
+  background: var(--ros-warn-soft);
+  color: var(--ros-warn);
+}
+
+.ros-live-question-wrap {
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#ivRoomView .iv-question-text {
+  margin: 0;
+  font-size: clamp(19px, 2.05vw, 24px);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+  color: var(--ros-ink);
+  text-align: center;
+}
+
+#ivRoomView .iv-subtitle-box,
+#ivRoomView .iv-hint-box,
+#ivRoomView .iv-overtime-alert,
+#ivRoomView .iv-completed-banner {
+  width: 100%;
+  max-width: 760px;
+}
+
+/* Fixed Bottom Touch Control Dock */
+#ivRoomView .iv-controls-panel {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ros-dock-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#ivRoomView .iv-mic-row {
+  flex: 1 1 220px;
+}
+
+#ivRoomView .iv-mic-main-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ros-accent-ink);
+}
+
+#ivRoomView .iv-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#ivRoomView .iv-quick-actions .iv-btn-outline {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#ivRoomView .iv-quick-actions .iv-btn-outline.is-active {
+  background: var(--ros-accent-soft);
+  border-color: var(--ros-accent);
+  color: var(--ros-accent);
+}
+
+#ivRoomView .iv-answer-composer {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#ivRoomView .iv-answer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: var(--ros-surface);
+  font-size: 14px;
+  line-height: 1.42;
+  resize: none;
+  overflow-y: auto;
+}
+
+#ivRoomView .iv-answer-composer.is-text-expanded {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#ivRoomView .iv-answer-composer.is-text-expanded .iv-answer-input {
+  height: 88px;
+  min-height: 88px;
+  max-height: 140px;
+  resize: vertical;
+}
+
+#ivRoomView .iv-answer-composer:not(.is-text-expanded) .iv-answer-footer .iv-help {
+  display: none;
+}
+
+#ivRoomView #ivSubmitAnswerBtn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ros-accent-ink);
+}
+
+#ivRoomView .iv-log-card {
+  height: 100%;
+  max-height: none;
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+}
+
+.ros-log-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--ros-border);
+  background: var(--ros-tile);
+  color: var(--ros-muted);
+  cursor: pointer;
+}
+
+/* 3C. TELEMETRY REPORT VIEW (#ivReportView) */
+#ivReportView {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ros-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ros-kpi-card {
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  border-radius: var(--ros-radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ros-kpi-value {
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ros-accent);
+}
+
+.ros-kpi-card.is-warn .ros-kpi-value {
+  color: var(--ros-warn);
+}
+
+#ivReportView .iv-summary-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  margin-bottom: 14px;
+}
+
+#ivReportView .iv-card,
+#ivReportView .iv-review-card {
+  border-radius: var(--ros-radius-md);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+}
+
+/* =========================================================
+   PAGE 4: SESSION HISTORY LOG (/history & /page/conversation)
+========================================================= */
+.ros-history-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.ros-history-shell .rm-star-history-card {
+  border-radius: var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  flex: 0 0 auto;
+}
+
+.ros-history-shell .rm-star-history-grid {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  max-height: 210px;
+  overflow-y: auto;
+  background: var(--ros-bg);
+}
+
+.ros-history-shell .iv-history-item {
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+}
+
+.ros-history-shell .rm-history-table-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: var(--ros-radius-lg) var(--ros-radius-lg) 0 0;
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ros-history-shell .rm-card-header-bar {
+  padding: 12px 16px;
+  background: var(--ros-surface);
+  border-bottom: 1px solid var(--ros-border);
+}
+
+.ros-history-shell .rm-sidebar-pagination {
+  border-radius: 0 0 var(--ros-radius-lg) var(--ros-radius-lg);
+  background: var(--ros-surface);
+  border: 1px solid var(--ros-border);
+  border-top: none;
+  padding: 10px 14px;
+}
+
+.ros-history-shell .rm-btn-view,
+.ros-history-shell .rm-btn-delete {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 9px;
+}
+
+/* =========================================================
+   RESPONSIVE COMPACT LANDSCAPE (1024x600 7" EMBEDDED ROBOT)
+========================================================= */
+@media (max-height: 660px) and (min-width: 900px) {
+  .lp-stage,
+  .iv-main {
+    padding: 8px 12px;
+  }
+
+  /* Home Standby 1024x600 */
+  .ros-home-grid {
+    gap: 10px;
+  }
+
+  .ros-standby-stage {
+    padding: 14px 18px;
+    gap: 10px;
+  }
+
+  .ros-standby-visor-wrap {
+    width: min(100%, 310px);
+  }
+
+  .ros-standby-greeting {
+    padding: 10px 14px;
+    font-size: 14.5px;
+  }
+
+  .ros-home-tiles {
+    gap: 8px;
+  }
+
+  .ros-tile-primary,
+  .ros-tile-secondary {
+    min-height: 96px;
+    padding: 14px 16px;
+  }
+
+  .ros-home-subrow {
+    min-height: 78px;
+    gap: 8px;
+  }
+
+  .ros-tile-compact {
+    padding: 10px 12px;
+  }
+
+  /* Interview Setup 1024x600 — guaranteed zero scroll */
+  #ivSetupView {
+    gap: 6px;
+  }
+
+  #ivSetupView .iv-setup-card {
+    padding: 10px 13px;
+    gap: 6px;
+  }
+
+  #ivSetupView .iv-label {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  #ivSetupView .iv-choice-btn {
+    min-height: 38px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+
+  #ivSetupView .iv-toggle-card {
+    padding: 7px 10px;
+  }
+
+  #ivSetupView .iv-toggle-card small {
+    display: none;
+  }
+
+  #ivSetupView .iv-setup-footer {
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  #ivSetupView .iv-start-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  /* Interview Live Studio 1024x600 */
+  #ivRoomView {
+    gap: 7px;
+  }
+
+  #ivRoomView .iv-stage-card {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+
+  .ros-live-visor-wrap,
+  body.ros-focus-mode .ros-live-visor-wrap {
+    width: min(100%, 272px);
+  }
+
+  #ivRobotBox.ros-visor-screen {
+    aspect-ratio: 320 / 128;
+  }
+
+  #ivRoomView .iv-question-text {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  #ivRoomView .iv-controls-panel {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  #ivRoomView .iv-mic-main-btn {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  #ivRoomView .iv-quick-actions .iv-btn-outline {
+    min-height: 38px;
+    font-size: 12.5px;
+  }
+
+  #ivRoomView .iv-answer-input,
+  #ivRoomView #ivSubmitAnswerBtn {
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+  }
+
+  /* Chat 1024x600 */
+  .ros-chat-visor-panel {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+
+  .ros-chat-visor-panel .ros-visor-screen {
+    aspect-ratio: 220 / 78;
+  }
+
+  .ros-chat-layout .rm-sidebar-body {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .ros-lang-touch-grid .rm-sidebar-item {
+    min-height: 34px;
+  }
+
+  .ros-chat-layout .iv-choice-btn {
+    min-height: 34px;
+    padding: 5px 8px;
+  }
+}
+
+/* Transcript slide-over drawer on < 1280px (including 1024x600) */
+@media (max-width: 1279px) and (min-width: 769px) {
+  #ivRoomView .iv-room-grid:not(.is-log-collapsed) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #ivRoomView .iv-room-grid:not(.is-log-collapsed) .iv-log-card {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(330px, 85vw);
+    z-index: 40;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.32);
+  }
+}
+
+/* Chat sidebar slide-over drawer on < 960px */
+@media (max-width: 959px) {
+  .ros-chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ros-drawer-toggle-btn {
+    display: inline-flex;
+  }
+
+  .ros-chat-sidebar-col {
+    position: fixed;
+    top: var(--ros-bar-h);
+    left: 0;
+    bottom: var(--ros-dock-mobile-h);
+    width: min(300px, 86vw);
+    z-index: 110;
+    padding: 10px;
+    background: var(--ros-bg);
+    transform: translateX(-105%);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.28);
+  }
+
+  .ros-chat-layout.is-drawer-open .ros-chat-sidebar-col {
+    transform: translateX(0);
+  }
+}
+
+/* Mobile / Portrait (< 900px, e.g. 390x844) */
+@media (max-width: 899px) {
+  .lp-stage,
+  .iv-main {
+    padding: 10px;
+    overflow-y: auto;
+  }
+
+  .ros-home-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+    gap: 10px;
+  }
+
+  .ros-standby-stage {
+    height: auto;
+    padding: 16px 14px;
+    gap: 12px;
+  }
+
+  .ros-standby-visor-wrap {
+    width: min(100%, 270px);
+  }
+
+  .ros-home-tiles {
+    height: auto;
+    gap: 10px;
+  }
+
+  .ros-tile-primary,
+  .ros-tile-secondary {
+    flex: 0 0 auto;
+    min-height: 98px;
+    padding: 15px 16px;
+  }
+
+  #ivSetupView {
+    height: auto;
+  }
+
+  #ivSetupView .iv-setup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #ivSetupView .iv-setup-card {
+    height: auto;
+    overflow: visible;
+  }
+
+  #ivSetupView .iv-setup-textarea {
+    min-height: 96px;
+  }
+
+  #ivRoomView {
+    height: auto;
+  }
+
+  #ivRoomView .iv-room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #ivRoomView .iv-stage-card {
+    height: auto;
+    padding: 12px;
+    overflow: visible;
+  }
+
+  .ros-live-visor-wrap {
+    width: min(100%, 260px);
+  }
+
+  #ivRoomView .iv-question-text {
+    font-size: 17px;
+  }
+
+  .ros-topbar-btn span {
+    display: none;
+  }
+
+  body.ros-focus-mode #rsFocusModeBtn span {
+    display: inline;
+  }
+
+  #ivRoomView .iv-answer-composer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #ivRoomView .iv-answer-input {
+    height: 54px;
+    min-height: 54px;
+    max-height: 54px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+  }
+
+  #ivRoomView #ivSubmitAnswerBtn {
+    width: 100%;
+  }
+
+  .ros-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #ivReportView .iv-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ros-chat-layout .btn-new-chat span,
+  .ros-chat-layout .web-search-toggle-label {
+    display: none;
+  }
+
+  .ros-history-shell {
+    height: auto;
+    overflow: visible;
+  }
+
+  .ros-history-shell .rm-history-table-card {
+    min-height: 280px;
+  }
+}

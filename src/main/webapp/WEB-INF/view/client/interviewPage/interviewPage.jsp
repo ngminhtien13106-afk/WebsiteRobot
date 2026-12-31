@@ -20,14 +20,15 @@
       <link rel="stylesheet" href="/css/interview-studio.css">
       <link rel="stylesheet" href="/css/cv-intake.css">
       <link rel="stylesheet" href="/css/theme-mode.css">
-      <link rel="stylesheet" href="/css/robot-screen.css">
+      <link rel="stylesheet" href="/css/robot-os-shell.css">
+      <link rel="stylesheet" href="/css/robot-os-pages.css">
       <c:if test="${not empty _csrf}">
         <meta name="_csrf" content="${_csrf.token}" />
         <meta name="_csrf_header" content="${_csrf.headerName}" />
       </c:if>
     </head>
 
-    <body class="iv-body">
+    <body class="iv-body ros-shell-body">
 
       <!-- TOP NAVIGATION
       <header class="iv-header">
@@ -281,7 +282,7 @@
           <!-- =========================================================
            GIAI ĐOẠN 2: PHÒNG PHỎNG VẤN TRỰC TIẾP (ROBOT STAGE LAYOUT)
       ========================================================= -->
-          <section id="ivRoomView" class="iv-room-shell rs-room-stage iv-hidden" aria-label="Phòng phỏng vấn trực tiếp">
+          <section id="ivRoomView" class="iv-room-shell iv-hidden" aria-label="Phòng phỏng vấn trực tiếp">
             <div class="iv-room-topbar">
               <div class="iv-room-progress">
                 <span id="ivProgressPill" class="iv-progress-pill iv-mono">Câu 1 / 4</span>
@@ -301,12 +302,12 @@
                 <span class="iv-metric-item" title="Số từ đệm phát hiện trong câu hiện tại">
                   <span id="ivLiveFillers">0 từ đệm</span>
                 </span>
-                <button type="button" id="rsToggleLogBtn" class="rs-topbar-btn" aria-expanded="true"
+                <button type="button" id="rsToggleLogBtn" class="ros-topbar-btn" aria-expanded="true"
                   aria-controls="ivLogDrawer" title="Ẩn/hiện cột diễn biến">
                   <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
                   <span>Diễn biến</span>
                 </button>
-                <button type="button" id="rsFocusModeBtn" class="rs-topbar-btn" aria-pressed="false"
+                <button type="button" id="rsFocusModeBtn" class="ros-topbar-btn" aria-pressed="false"
                   title="Bật chế độ màn hình Robot toàn màn hình">
                   <i class="bi bi-display" aria-hidden="true"></i>
                   <span>Màn hình Robot</span>
@@ -320,99 +321,83 @@
             <div class="iv-room-grid">
               <!-- Sân khấu trung tâm: Mặt Robot OLED Visor + Câu hỏi + Bảng điều khiển cảm ứng -->
               <div class="iv-stage-card">
-                <div class="rs-stage-center">
-                  <div class="rs-visor-stage">
-                    <div class="rs-visor-bezel">
-                      <div id="ivRobotBox" class="iv-robot-box rs-visor-box" data-state="ready" aria-hidden="true">
-                        <svg class="rs-visor-svg" viewBox="0 0 320 148" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <!-- Subtle OLED top glass sheen -->
-                          <path d="M16 10 H304" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-linecap="round" />
-                          <!-- Precision corner alignment hairlines -->
-                          <path d="M16 24 V16 H24 M296 16 H304 V24 M16 124 V132 H24 M296 132 H304 V124"
-                            stroke="#9CA3AF" stroke-opacity="0.22" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+                <div class="ros-live-center">
+                  <div class="ros-visor-bezel ros-live-visor-wrap">
+                    <div id="ivRobotBox" class="iv-robot-box ros-visor-screen" data-state="ready" aria-hidden="true">
+                      <svg class="ros-visor-svg" viewBox="0 0 320 142" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 10 H304" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-linecap="round" />
+                        <path d="M16 24 V16 H24 M296 16 H304 V24 M16 118 V126 H24 M296 126 H304 V118"
+                          stroke="#94A3B8" stroke-opacity="0.22" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
 
-                          <!-- Analyzing subtle sweep band -->
-                          <rect class="rs-scan-line" x="130" y="108" width="60" height="4" rx="2" />
+                        <rect class="ros-scan-bar" x="130" y="104" width="60" height="4" rx="2" />
 
-                          <!-- Expressive OLED Eyes (Pure Vector — Zero Mask Overlap) -->
-                          <g class="rs-eyes-group">
-                            <!-- Left eye -->
-                            <g class="rs-eye-wrap">
-                              <rect class="rs-eye-capsule" x="88" y="34" width="38" height="46" rx="16" />
-                              <circle class="rs-eye-glint" cx="101" cy="46" r="3.5" />
-                              <path class="rs-eye-happy" d="M88 64 C96 42, 118 42, 126 64" stroke-width="9" stroke-linecap="round" />
-                              <rect class="rs-eye-focus" x="86" y="48" width="42" height="17" rx="8.5" />
-                            </g>
-                            <!-- Right eye -->
-                            <g class="rs-eye-wrap">
-                              <rect class="rs-eye-capsule" x="194" y="34" width="38" height="46" rx="16" />
-                              <circle class="rs-eye-glint" cx="207" cy="46" r="3.5" />
-                              <path class="rs-eye-happy" d="M194 64 C202 42, 224 42, 232 64" stroke-width="9" stroke-linecap="round" />
-                              <rect class="rs-eye-focus" x="192" y="48" width="42" height="17" rx="8.5" />
-                            </g>
+                        <g class="ros-eyes-group">
+                          <g class="ros-eye-wrap">
+                            <rect class="ros-eye-capsule" x="88" y="30" width="38" height="46" rx="16" />
+                            <circle class="ros-eye-glint" cx="101" cy="42" r="3.5" />
+                            <path class="ros-eye-happy" d="M88 60 C96 38, 118 38, 126 60" stroke-width="9" stroke-linecap="round" />
+                            <rect class="ros-eye-focus" x="86" y="45" width="42" height="17" rx="8.5" />
                           </g>
-
-                          <!-- State: Ready — calm horizon line -->
-                          <line class="rs-mouth-idle" x1="132" y1="110" x2="188" y2="110" stroke-width="2.5" stroke-linecap="round" />
-
-                          <!-- State: Speaking — 7-bar smooth equalizer -->
-                          <g class="rs-eq-group">
-                            <rect class="rs-eq-bar" x="122" y="104" width="5" height="12" rx="2.5" />
-                            <rect class="rs-eq-bar" x="134" y="99" width="5" height="22" rx="2.5" />
-                            <rect class="rs-eq-bar" x="146" y="96" width="5" height="28" rx="2.5" />
-                            <rect class="rs-eq-bar" x="157.5" y="94" width="5" height="32" rx="2.5" />
-                            <rect class="rs-eq-bar" x="169" y="96" width="5" height="28" rx="2.5" />
-                            <rect class="rs-eq-bar" x="181" y="99" width="5" height="22" rx="2.5" />
-                            <rect class="rs-eq-bar" x="193" y="104" width="5" height="12" rx="2.5" />
+                          <g class="ros-eye-wrap">
+                            <rect class="ros-eye-capsule" x="194" y="30" width="38" height="46" rx="16" />
+                            <circle class="ros-eye-glint" cx="207" cy="42" r="3.5" />
+                            <path class="ros-eye-happy" d="M194 60 C202 38, 224 38, 232 60" stroke-width="9" stroke-linecap="round" />
+                            <rect class="ros-eye-focus" x="192" y="45" width="42" height="17" rx="8.5" />
                           </g>
+                        </g>
 
-                          <!-- State: Listening — soft warm capture wave -->
-                          <g class="rs-listen-group">
-                            <path class="rs-listen-arc" d="M108 102 C102 106 102 114 108 118" stroke-width="1.8" stroke-linecap="round" />
-                            <path class="rs-listen-arc" d="M212 102 C218 106 218 114 212 118" stroke-width="1.8" stroke-linecap="round" />
-                            <rect class="rs-listen-bar" x="132" y="104" width="5" height="12" rx="2.5" />
-                            <rect class="rs-listen-bar" x="145" y="100" width="5" height="20" rx="2.5" />
-                            <rect class="rs-listen-bar" x="157.5" y="97" width="5" height="26" rx="2.5" />
-                            <rect class="rs-listen-bar" x="170" y="100" width="5" height="20" rx="2.5" />
-                            <rect class="rs-listen-bar" x="183" y="104" width="5" height="12" rx="2.5" />
-                          </g>
+                        <line class="ros-mouth-idle" x1="132" y1="106" x2="188" y2="106" stroke-width="2.5" stroke-linecap="round" />
 
-                          <!-- State: Analyzing — 3 rhythmic thinking dots -->
-                          <g class="rs-think-group">
-                            <circle class="rs-think-dot" cx="142" cy="110" r="4" />
-                            <circle class="rs-think-dot" cx="160" cy="110" r="4" />
-                            <circle class="rs-think-dot" cx="178" cy="110" r="4" />
-                          </g>
-                        </svg>
-                      </div>
-                    </div>
+                        <g class="ros-eq-group">
+                          <rect class="ros-eq-bar" x="122" y="100" width="5" height="12" rx="2.5" />
+                          <rect class="ros-eq-bar" x="134" y="95" width="5" height="22" rx="2.5" />
+                          <rect class="ros-eq-bar" x="146" y="92" width="5" height="28" rx="2.5" />
+                          <rect class="ros-eq-bar" x="157.5" y="90" width="5" height="32" rx="2.5" />
+                          <rect class="ros-eq-bar" x="169" y="92" width="5" height="28" rx="2.5" />
+                          <rect class="ros-eq-bar" x="181" y="95" width="5" height="22" rx="2.5" />
+                          <rect class="ros-eq-bar" x="193" y="100" width="5" height="12" rx="2.5" />
+                        </g>
 
-                    <div id="ivStateLabel" class="iv-state-label" data-state="ready">
-                      <span class="iv-state-dot" aria-hidden="true"></span>
-                      <span id="ivStateText">Sẵn sàng</span>
+                        <g class="ros-listen-group">
+                          <path class="ros-listen-arc" d="M108 98 C102 102 102 110 108 114" stroke-width="1.8" stroke-linecap="round" />
+                          <path class="ros-listen-arc" d="M212 98 C218 102 218 110 212 114" stroke-width="1.8" stroke-linecap="round" />
+                          <rect class="ros-listen-bar" x="132" y="100" width="5" height="12" rx="2.5" />
+                          <rect class="ros-listen-bar" x="145" y="96" width="5" height="20" rx="2.5" />
+                          <rect class="ros-listen-bar" x="157.5" y="93" width="5" height="26" rx="2.5" />
+                          <rect class="ros-listen-bar" x="170" y="96" width="5" height="20" rx="2.5" />
+                          <rect class="ros-listen-bar" x="183" y="100" width="5" height="12" rx="2.5" />
+                        </g>
+
+                        <g class="ros-think-group">
+                          <circle class="ros-think-dot" cx="142" cy="106" r="4" />
+                          <circle class="ros-think-dot" cx="160" cy="106" r="4" />
+                          <circle class="ros-think-dot" cx="178" cy="106" r="4" />
+                        </g>
+                      </svg>
                     </div>
                   </div>
 
-                  <div class="rs-question-block">
+                  <div id="ivStateLabel" class="iv-state-label" data-state="ready">
+                    <span class="iv-state-dot" aria-hidden="true"></span>
+                    <span id="ivStateText">Sẵn sàng</span>
+                  </div>
+
+                  <div class="ros-live-question-wrap">
                     <p id="ivQuestionText" class="iv-question-text">
                       Câu hỏi phỏng vấn sẽ xuất hiện tại đây.
                     </p>
 
-                    <!-- Phụ đề lớp 2 (chỉ mở khi người dùng bấm) -->
                     <div id="ivSubtitleBox" class="iv-subtitle-box iv-hidden"></div>
 
-                    <!-- Phao cứu sinh (ẩn mặc định) -->
                     <div id="ivHintBox" class="iv-hint-box iv-hidden">
                       <strong>Gợi ý ý chính:</strong>
                       <ul id="ivHintList"></ul>
                     </div>
 
-                    <!-- Cảnh báo quá 2 phút 30 giây -->
                     <div id="ivOvertimeAlert" class="iv-overtime-alert iv-hidden">
                       Bạn đã trả lời vượt quá 02:30. Hãy chốt ngắn phần kết quả để giữ nhịp phỏng vấn gọn gàng.
                     </div>
 
-                    <!-- Thông báo hoàn tất phiên phỏng vấn (khi sessionCompleted = true) -->
                     <div id="ivCompletedBanner" class="iv-completed-banner iv-hidden" role="status" aria-live="polite">
                       <div class="iv-completed-banner-text">
                         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
@@ -426,9 +411,9 @@
                   </div>
                 </div>
 
-                <!-- Khu điều khiển giọng nói + văn bản cảm ứng gọn phía dưới -->
+                <!-- Khu điều khiển giọng nói + văn bản cảm ứng cố định dưới cùng -->
                 <div class="iv-controls-panel">
-                  <div class="rs-dock-top-row">
+                  <div class="ros-dock-controls-row">
                     <div class="iv-mic-row">
                       <button type="button" id="ivMicMainBtn" class="iv-mic-main-btn">
                         <i class="bi bi-mic-fill"></i>
@@ -438,10 +423,10 @@
 
                     <div class="iv-quick-actions">
                       <button type="button" id="ivRepeatBtn" class="iv-btn-outline">
-                        <i class="bi bi-volume-up"></i> Nhắc lại câu hỏi
+                        <i class="bi bi-volume-up"></i> Nhắc lại
                       </button>
                       <button type="button" id="ivToggleSubtitleBtn" class="iv-btn-outline iv-hidden">
-                        Hiện bản dịch tiếng Việt
+                        Xem bản dịch
                       </button>
                       <button type="button" id="ivToggleHintBtn" class="iv-btn-outline">
                         <i class="bi bi-lightbulb"></i> Gợi ý ý chính
@@ -454,10 +439,9 @@
 
                   <div class="iv-answer-composer">
                     <textarea id="ivAnswerInput" class="iv-answer-input"
-                      placeholder="Lời bạn nói sẽ hiện trực tiếp ở đây, hoặc bấm «Gõ văn bản» để mở rộng..."></textarea>
+                      placeholder="Lời bạn nói hiện tại đây, hoặc bấm Gõ văn bản để mở rộng..."></textarea>
                     <div class="iv-answer-footer">
-                      <span class="iv-help">Mẹo: Trả lời theo mạch STAR (Bối cảnh · Nhiệm vụ · Hành động · Kết
-                        quả).</span>
+                      <span class="iv-help">Mẹo: Trả lời theo mạch STAR (Bối cảnh · Nhiệm vụ · Hành động · Kết quả).</span>
                       <button type="button" id="ivSubmitAnswerBtn" class="iv-btn-primary">
                         <i class="bi bi-send-fill"></i> Gửi câu trả lời
                       </button>
@@ -466,11 +450,11 @@
                 </div>
               </div>
 
-              <!-- Cột phụ: Nhật ký hỏi đáp trong phiên (có thể đóng/mở gọn) -->
+              <!-- Cột phụ: Nhật ký hỏi đáp trong phiên (ngăn trượt trên màn hình nhỏ) -->
               <aside id="ivLogDrawer" class="iv-log-card" aria-label="Nhật ký hỏi đáp phiên hiện tại">
                 <div class="iv-log-head">
                   <span>Diễn biến buổi phỏng vấn</span>
-                  <button type="button" id="rsCloseLogBtn" class="rs-log-close-btn"
+                  <button type="button" id="rsCloseLogBtn" class="ros-log-close-btn"
                     aria-label="Thu gọn cột diễn biến" title="Thu gọn cột diễn biến">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                   </button>
@@ -481,12 +465,12 @@
           </section>
 
           <!-- =========================================================
-           GIAI ĐOẠN 3: BÁO CÁO ĐÁNH GIÁ STAR & LUYỆN LẠI TỪNG CÂU
+           GIAI ĐOẠN 3: BÁO CÁO THÔNG SỐ TỔNG KẾT (TELEMETRY SUMMARY)
       ========================================================= -->
           <section id="ivReportView" class="iv-hidden" aria-label="Báo cáo chấm điểm STAR">
             <div class="iv-report-head">
               <div>
-                <h1>Báo cáo đánh giá sau phiên</h1>
+                <h1>Báo cáo tổng kết phiên</h1>
                 <div id="ivReportMeta" class="iv-help iv-mono"></div>
               </div>
               <div class="iv-report-actions">
@@ -497,7 +481,7 @@
                   <i class="bi bi-filetype-txt"></i> Tải .txt
                 </button>
                 <a href="/page/conversation" class="iv-btn-outline">
-                  <i class="bi bi-clock-history"></i> Lịch sử tiến bộ
+                  <i class="bi bi-clock-history"></i> Lịch sử phiên
                 </a>
                 <button type="button" id="ivNewSessionBtn" class="iv-btn-primary">
                   <i class="bi bi-plus-lg"></i> Phiên mới
@@ -505,15 +489,36 @@
               </div>
             </div>
 
-            <div class="iv-summary-grid">
-              <div class="iv-card iv-score-hero">
-                <span class="iv-label">Điểm tổng kết</span>
-                <div id="ivReportOverall" class="iv-score-big iv-mono">--/100</div>
+            <!-- 4 Thẻ chỉ số lớn (Telemetry KPI Strip) -->
+            <div class="ros-kpi-strip">
+              <div class="ros-kpi-card">
+                <span class="iv-label">Điểm tổng STAR</span>
+                <div id="ivReportOverall" class="ros-kpi-value iv-mono">--/100</div>
                 <span id="ivReportModeBadge" class="iv-help"></span>
               </div>
 
+              <div class="ros-kpi-card">
+                <span class="iv-label">Độ trôi chảy</span>
+                <div id="rosKpiFluency" class="ros-kpi-value iv-mono">--/10</div>
+                <span class="iv-help">Đánh giá mạch nói</span>
+              </div>
+
+              <div class="ros-kpi-card">
+                <span class="iv-label">Tốc độ nói</span>
+                <div id="rosKpiWpm" class="ros-kpi-value iv-mono">-- WPM</div>
+                <span class="iv-help">Nhịp trình bày trung bình</span>
+              </div>
+
+              <div class="ros-kpi-card is-warn">
+                <span class="iv-label">Số từ đệm</span>
+                <div id="rosKpiFillers" class="ros-kpi-value iv-mono">0 lần</div>
+                <span class="iv-help">Từ đệm lặp phát hiện</span>
+              </div>
+            </div>
+
+            <div class="iv-summary-grid">
               <div class="iv-card">
-                <span class="iv-label">Khung STAR &amp; Độ trôi chảy</span>
+                <span class="iv-label">Chi tiết khung STAR &amp; Độ trôi chảy</span>
                 <div id="ivStarBars" class="iv-star-bars"></div>
               </div>
 
@@ -597,7 +602,7 @@
       <script src="/js/interview-studio.js"></script>
       <script src="/js/main.js"></script>
       <script src="/js/theme-toggle.js"></script>
-      <script src="/js/robot-screen-ui.js"></script>
+      <script src="/js/robot-os-ui.js"></script>
     </body>
 
     </html>
