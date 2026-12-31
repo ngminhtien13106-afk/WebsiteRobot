@@ -7,23 +7,73 @@
         <!-- Chat Header -->
         <div class="chat-header">
           <div class="d-flex align-items-center gap-3">
-            <div class="robot-avatar">
-              <i class="bi bi-soundwave"></i>
+            <div class="rs-chat-visor-bezel" aria-hidden="true">
+              <div id="chatRobotVisor" class="rs-mini-visor" data-state="ready">
+                <svg class="rs-mini-visor-svg" viewBox="0 0 112 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <g class="rs-eyes-group">
+                    <g class="rs-eye-wrap">
+                      <rect class="rs-eye-capsule" x="26" y="11" width="15" height="19" rx="6.5" />
+                      <circle class="rs-eye-glint" cx="31.5" cy="16" r="1.6" />
+                      <path class="rs-eye-happy" d="M25 24 C29 14, 38 14, 42 24" stroke-width="4" stroke-linecap="round" />
+                      <rect class="rs-eye-focus" x="25" y="17" width="17" height="7" rx="3.5" />
+                    </g>
+                    <g class="rs-eye-wrap">
+                      <rect class="rs-eye-capsule" x="71" y="11" width="15" height="19" rx="6.5" />
+                      <circle class="rs-eye-glint" cx="76.5" cy="16" r="1.6" />
+                      <path class="rs-eye-happy" d="M70 24 C74 14, 83 14, 87 24" stroke-width="4" stroke-linecap="round" />
+                      <rect class="rs-eye-focus" x="70" y="17" width="17" height="7" rx="3.5" />
+                    </g>
+                  </g>
+
+                  <!-- Ready -->
+                  <line class="rs-mouth-idle" x1="44" y1="43" x2="68" y2="43" stroke-width="2" stroke-linecap="round" />
+
+                  <!-- Speaking (5-bar equalizer) -->
+                  <g class="rs-eq-group">
+                    <rect class="rs-eq-bar" x="40" y="40" width="3" height="6" rx="1.5" />
+                    <rect class="rs-eq-bar" x="47" y="38" width="3" height="10" rx="1.5" />
+                    <rect class="rs-eq-bar" x="54.5" y="36" width="3" height="14" rx="1.5" />
+                    <rect class="rs-eq-bar" x="62" y="38" width="3" height="10" rx="1.5" />
+                    <rect class="rs-eq-bar" x="69" y="40" width="3" height="6" rx="1.5" />
+                  </g>
+
+                  <!-- Listening -->
+                  <g class="rs-listen-group">
+                    <rect class="rs-listen-bar" x="44" y="40" width="3" height="6" rx="1.5" />
+                    <rect class="rs-listen-bar" x="54.5" y="37" width="3" height="12" rx="1.5" />
+                    <rect class="rs-listen-bar" x="65" y="40" width="3" height="6" rx="1.5" />
+                  </g>
+
+                  <!-- Analyzing -->
+                  <g class="rs-think-group">
+                    <circle class="rs-think-dot" cx="46" cy="43" r="2.3" />
+                    <circle class="rs-think-dot" cx="56" cy="43" r="2.3" />
+                    <circle class="rs-think-dot" cx="66" cy="43" r="2.3" />
+                  </g>
+                </svg>
+              </div>
             </div>
 
             <div>
               <h2 class="chat-title mb-0">Trò chuyện cùng LingoPrep</h2>
               <div class="chat-subtitle">
                 <span class="online-dot"></span>
-                Trò chuyện tự do đa ngôn ngữ, tự động tra cứu kho tri thức khi cần
+                <span id="chatVisorStatusText">Trò chuyện tự do đa ngôn ngữ, tự động tra cứu kho tri thức khi cần</span>
               </div>
             </div>
           </div>
 
-          <button type="button" id="btnNewConver" class="btn-new-chat">
-            <i class="bi bi-plus-lg"></i>
-            <span>Cuộc trò chuyện mới</span>
-          </button>
+          <div class="rs-chat-header-actions">
+            <button type="button" id="chatRobotFocusBtn" class="rs-chat-focus-btn" aria-pressed="false"
+              title="Bật chế độ màn hình Robot toàn màn hình">
+              <i class="bi bi-display" aria-hidden="true"></i>
+              <span>Màn hình Robot</span>
+            </button>
+            <button type="button" id="btnNewConver" class="btn-new-chat">
+              <i class="bi bi-plus-lg"></i>
+              <span>Cuộc trò chuyện mới</span>
+            </button>
+          </div>
         </div>
 
         <!-- Chat Display (Scrollable Conversation Area) -->

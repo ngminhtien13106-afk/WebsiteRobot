@@ -27,6 +27,7 @@
           <link rel="stylesheet" href="/css/microphone.css">
           <link rel="stylesheet" href="/css/volume.css">
           <link rel="stylesheet" href="/css/theme-mode.css">
+          <link rel="stylesheet" href="/css/robot-screen.css">
 
 
           <c:if test="${not empty _csrf}">
@@ -66,6 +67,7 @@
           <script src="/js/chatRobot-control.js"></script>
           <script src="/js/main.js"></script>
           <script src="/js/theme-toggle.js"></script>
+          <script src="/js/robot-screen-ui.js"></script>
 
 
         </body>

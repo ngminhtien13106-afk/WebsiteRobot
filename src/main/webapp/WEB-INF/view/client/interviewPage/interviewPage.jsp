@@ -20,6 +20,7 @@
       <link rel="stylesheet" href="/css/interview-studio.css">
       <link rel="stylesheet" href="/css/cv-intake.css">
       <link rel="stylesheet" href="/css/theme-mode.css">
+      <link rel="stylesheet" href="/css/robot-screen.css">
       <c:if test="${not empty _csrf}">
         <meta name="_csrf" content="${_csrf.token}" />
         <meta name="_csrf_header" content="${_csrf.headerName}" />
@@ -278,9 +279,9 @@
           </section>
 
           <!-- =========================================================
-           GIAI ĐOẠN 2: PHÒNG PHỎNG VẤN TRỰC TIẾP
+           GIAI ĐOẠN 2: PHÒNG PHỎNG VẤN TRỰC TIẾP (ROBOT STAGE LAYOUT)
       ========================================================= -->
-          <section id="ivRoomView" class="iv-room-shell iv-hidden" aria-label="Phòng phỏng vấn trực tiếp">
+          <section id="ivRoomView" class="iv-room-shell rs-room-stage iv-hidden" aria-label="Phòng phỏng vấn trực tiếp">
             <div class="iv-room-topbar">
               <div class="iv-room-progress">
                 <span id="ivProgressPill" class="iv-progress-pill iv-mono">Câu 1 / 4</span>
@@ -300,6 +301,16 @@
                 <span class="iv-metric-item" title="Số từ đệm phát hiện trong câu hiện tại">
                   <span id="ivLiveFillers">0 từ đệm</span>
                 </span>
+                <button type="button" id="rsToggleLogBtn" class="rs-topbar-btn" aria-expanded="true"
+                  aria-controls="ivLogDrawer" title="Ẩn/hiện cột diễn biến">
+                  <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
+                  <span>Diễn biến</span>
+                </button>
+                <button type="button" id="rsFocusModeBtn" class="rs-topbar-btn" aria-pressed="false"
+                  title="Bật chế độ màn hình Robot toàn màn hình">
+                  <i class="bi bi-display" aria-hidden="true"></i>
+                  <span>Màn hình Robot</span>
+                </button>
                 <button type="button" id="ivFinishNowBtn" class="iv-btn-outline">
                   Kết thúc &amp; chấm điểm
                 </button>
@@ -307,96 +318,143 @@
             </div>
 
             <div class="iv-room-grid">
-              <!-- Cột chính: Robot 4 trạng thái + Câu hỏi + Phụ đề + Micro -->
+              <!-- Sân khấu trung tâm: Mặt Robot OLED Visor + Câu hỏi + Bảng điều khiển cảm ứng -->
               <div class="iv-stage-card">
-                <div class="iv-robot-row">
-                  <div id="ivRobotBox" class="iv-robot-box" data-state="ready" aria-hidden="true">
-                    <svg class="iv-robot-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <circle class="iv-svg-ring-1" cx="48" cy="48" r="44" stroke="currentColor" stroke-opacity="0.22"
-                        stroke-width="1.25" />
-                      <circle class="iv-svg-ring-2" cx="48" cy="48" r="36" stroke="#0F766E" stroke-opacity="0.4"
-                        stroke-width="1.5" />
-                      <rect x="20" y="25" width="56" height="46" rx="13" fill="var(--iv-surface-soft)"
-                        stroke="var(--iv-ink)" stroke-width="1.5" />
-                      <line x1="48" y1="16" x2="48" y2="25" stroke="var(--iv-ink)" stroke-width="1.5"
-                        stroke-linecap="round" />
-                      <circle cx="48" cy="14" r="2.5" fill="#0F766E" />
-                      <rect x="28" y="35" width="40" height="20" rx="6" fill="var(--iv-accent-soft)"
-                        stroke="var(--iv-accent-border)" stroke-width="1" />
-                      <rect class="iv-svg-bar" x="35" y="42" width="3" height="6" rx="1.5" fill="#0F766E" />
-                      <rect class="iv-svg-bar" x="41" y="39" width="3" height="12" rx="1.5" fill="#0F766E" />
-                      <rect class="iv-svg-bar" x="47" y="40" width="3" height="10" rx="1.5" fill="#0F766E" />
-                      <rect class="iv-svg-bar" x="53" y="38" width="3" height="14" rx="1.5" fill="#0F766E" />
-                      <rect class="iv-svg-bar" x="59" y="42" width="3" height="6" rx="1.5" fill="#0F766E" />
-                      <line x1="39" y1="62" x2="57" y2="62" stroke="var(--iv-border-strong)" stroke-width="2"
-                        stroke-linecap="round" />
-                    </svg>
-                  </div>
+                <div class="rs-stage-center">
+                  <div class="rs-visor-stage">
+                    <div class="rs-visor-bezel">
+                      <div id="ivRobotBox" class="iv-robot-box rs-visor-box" data-state="ready" aria-hidden="true">
+                        <svg class="rs-visor-svg" viewBox="0 0 320 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <!-- Subtle OLED top glass sheen -->
+                          <path d="M16 10 H304" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-linecap="round" />
+                          <!-- Precision corner alignment hairlines -->
+                          <path d="M16 24 V16 H24 M296 16 H304 V24 M16 124 V132 H24 M296 132 H304 V124"
+                            stroke="#9CA3AF" stroke-opacity="0.22" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
 
-                  <div class="iv-state-meta">
+                          <!-- Analyzing subtle sweep band -->
+                          <rect class="rs-scan-line" x="130" y="108" width="60" height="4" rx="2" />
+
+                          <!-- Expressive OLED Eyes (Pure Vector — Zero Mask Overlap) -->
+                          <g class="rs-eyes-group">
+                            <!-- Left eye -->
+                            <g class="rs-eye-wrap">
+                              <rect class="rs-eye-capsule" x="88" y="34" width="38" height="46" rx="16" />
+                              <circle class="rs-eye-glint" cx="101" cy="46" r="3.5" />
+                              <path class="rs-eye-happy" d="M88 64 C96 42, 118 42, 126 64" stroke-width="9" stroke-linecap="round" />
+                              <rect class="rs-eye-focus" x="86" y="48" width="42" height="17" rx="8.5" />
+                            </g>
+                            <!-- Right eye -->
+                            <g class="rs-eye-wrap">
+                              <rect class="rs-eye-capsule" x="194" y="34" width="38" height="46" rx="16" />
+                              <circle class="rs-eye-glint" cx="207" cy="46" r="3.5" />
+                              <path class="rs-eye-happy" d="M194 64 C202 42, 224 42, 232 64" stroke-width="9" stroke-linecap="round" />
+                              <rect class="rs-eye-focus" x="192" y="48" width="42" height="17" rx="8.5" />
+                            </g>
+                          </g>
+
+                          <!-- State: Ready — calm horizon line -->
+                          <line class="rs-mouth-idle" x1="132" y1="110" x2="188" y2="110" stroke-width="2.5" stroke-linecap="round" />
+
+                          <!-- State: Speaking — 7-bar smooth equalizer -->
+                          <g class="rs-eq-group">
+                            <rect class="rs-eq-bar" x="122" y="104" width="5" height="12" rx="2.5" />
+                            <rect class="rs-eq-bar" x="134" y="99" width="5" height="22" rx="2.5" />
+                            <rect class="rs-eq-bar" x="146" y="96" width="5" height="28" rx="2.5" />
+                            <rect class="rs-eq-bar" x="157.5" y="94" width="5" height="32" rx="2.5" />
+                            <rect class="rs-eq-bar" x="169" y="96" width="5" height="28" rx="2.5" />
+                            <rect class="rs-eq-bar" x="181" y="99" width="5" height="22" rx="2.5" />
+                            <rect class="rs-eq-bar" x="193" y="104" width="5" height="12" rx="2.5" />
+                          </g>
+
+                          <!-- State: Listening — soft warm capture wave -->
+                          <g class="rs-listen-group">
+                            <path class="rs-listen-arc" d="M108 102 C102 106 102 114 108 118" stroke-width="1.8" stroke-linecap="round" />
+                            <path class="rs-listen-arc" d="M212 102 C218 106 218 114 212 118" stroke-width="1.8" stroke-linecap="round" />
+                            <rect class="rs-listen-bar" x="132" y="104" width="5" height="12" rx="2.5" />
+                            <rect class="rs-listen-bar" x="145" y="100" width="5" height="20" rx="2.5" />
+                            <rect class="rs-listen-bar" x="157.5" y="97" width="5" height="26" rx="2.5" />
+                            <rect class="rs-listen-bar" x="170" y="100" width="5" height="20" rx="2.5" />
+                            <rect class="rs-listen-bar" x="183" y="104" width="5" height="12" rx="2.5" />
+                          </g>
+
+                          <!-- State: Analyzing — 3 rhythmic thinking dots -->
+                          <g class="rs-think-group">
+                            <circle class="rs-think-dot" cx="142" cy="110" r="4" />
+                            <circle class="rs-think-dot" cx="160" cy="110" r="4" />
+                            <circle class="rs-think-dot" cx="178" cy="110" r="4" />
+                          </g>
+                        </svg>
+                      </div>
+                    </div>
+
                     <div id="ivStateLabel" class="iv-state-label" data-state="ready">
                       <span class="iv-state-dot" aria-hidden="true"></span>
                       <span id="ivStateText">Sẵn sàng</span>
                     </div>
+                  </div>
+
+                  <div class="rs-question-block">
                     <p id="ivQuestionText" class="iv-question-text">
                       Câu hỏi phỏng vấn sẽ xuất hiện tại đây.
                     </p>
+
+                    <!-- Phụ đề lớp 2 (chỉ mở khi người dùng bấm) -->
+                    <div id="ivSubtitleBox" class="iv-subtitle-box iv-hidden"></div>
+
+                    <!-- Phao cứu sinh (ẩn mặc định) -->
+                    <div id="ivHintBox" class="iv-hint-box iv-hidden">
+                      <strong>Gợi ý ý chính:</strong>
+                      <ul id="ivHintList"></ul>
+                    </div>
+
+                    <!-- Cảnh báo quá 2 phút 30 giây -->
+                    <div id="ivOvertimeAlert" class="iv-overtime-alert iv-hidden">
+                      Bạn đã trả lời vượt quá 02:30. Hãy chốt ngắn phần kết quả để giữ nhịp phỏng vấn gọn gàng.
+                    </div>
+
+                    <!-- Thông báo hoàn tất phiên phỏng vấn (khi sessionCompleted = true) -->
+                    <div id="ivCompletedBanner" class="iv-completed-banner iv-hidden" role="status" aria-live="polite">
+                      <div class="iv-completed-banner-text">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span>Đã hoàn tất buổi phỏng vấn</span>
+                      </div>
+                      <button type="button" id="ivCompletedEvaluateBtn" class="iv-btn-primary">
+                        <i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i>
+                        <span>Kết thúc &amp; chấm điểm</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Phụ đề lớp 2 (chỉ mở khi người dùng bấm) -->
-                <div id="ivSubtitleBox" class="iv-subtitle-box iv-hidden"></div>
-
-                <!-- Phao cứu sinh (ẩn mặc định) -->
-                <div id="ivHintBox" class="iv-hint-box iv-hidden">
-                  <strong>Gợi ý ý chính:</strong>
-                  <ul id="ivHintList"></ul>
-                </div>
-
-                <!-- Cảnh báo quá 2 phút 30 giây -->
-                <div id="ivOvertimeAlert" class="iv-overtime-alert iv-hidden">
-                  Bạn đã trả lời vượt quá 02:30. Hãy chốt ngắn phần kết quả để giữ nhịp phỏng vấn gọn gàng.
-                </div>
-
-                <!-- Thông báo hoàn tất phiên phỏng vấn (khi sessionCompleted = true) -->
-                <div id="ivCompletedBanner" class="iv-completed-banner iv-hidden" role="status" aria-live="polite">
-                  <div class="iv-completed-banner-text">
-                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                    <span>Đã hoàn tất buổi phỏng vấn</span>
-                  </div>
-                  <button type="button" id="ivCompletedEvaluateBtn" class="iv-btn-primary">
-                    <i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i>
-                    <span>Kết thúc &amp; chấm điểm</span>
-                  </button>
-                </div>
-
-                <!-- Khu điều khiển giọng nói + văn bản -->
+                <!-- Khu điều khiển giọng nói + văn bản cảm ứng gọn phía dưới -->
                 <div class="iv-controls-panel">
-                  <div class="iv-mic-row">
-                    <button type="button" id="ivMicMainBtn" class="iv-mic-main-btn">
-                      <i class="bi bi-mic-fill"></i>
-                      <span id="ivMicBtnLabel">Bấm để nói</span>
-                    </button>
-                  </div>
+                  <div class="rs-dock-top-row">
+                    <div class="iv-mic-row">
+                      <button type="button" id="ivMicMainBtn" class="iv-mic-main-btn">
+                        <i class="bi bi-mic-fill"></i>
+                        <span id="ivMicBtnLabel">Bấm để nói</span>
+                      </button>
+                    </div>
 
-                  <div class="iv-quick-actions">
-                    <button type="button" id="ivRepeatBtn" class="iv-btn-outline">
-                      <i class="bi bi-volume-up"></i> Nhắc lại câu hỏi
-                    </button>
-                    <button type="button" id="ivToggleSubtitleBtn" class="iv-btn-outline iv-hidden">
-                      Hiện bản dịch tiếng Việt
-                    </button>
-                    <button type="button" id="ivToggleHintBtn" class="iv-btn-outline">
-                      <i class="bi bi-lightbulb"></i> Gợi ý ý chính
-                    </button>
-                    <button type="button" id="ivToggleTextModeBtn" class="iv-btn-outline">
-                      <i class="bi bi-keyboard"></i> Gõ văn bản
-                    </button>
+                    <div class="iv-quick-actions">
+                      <button type="button" id="ivRepeatBtn" class="iv-btn-outline">
+                        <i class="bi bi-volume-up"></i> Nhắc lại câu hỏi
+                      </button>
+                      <button type="button" id="ivToggleSubtitleBtn" class="iv-btn-outline iv-hidden">
+                        Hiện bản dịch tiếng Việt
+                      </button>
+                      <button type="button" id="ivToggleHintBtn" class="iv-btn-outline">
+                        <i class="bi bi-lightbulb"></i> Gợi ý ý chính
+                      </button>
+                      <button type="button" id="ivToggleTextModeBtn" class="iv-btn-outline">
+                        <i class="bi bi-keyboard"></i> Gõ văn bản
+                      </button>
+                    </div>
                   </div>
 
                   <div class="iv-answer-composer">
                     <textarea id="ivAnswerInput" class="iv-answer-input"
-                      placeholder="Lời bạn nói sẽ hiện trực tiếp ở đây, hoặc bạn có thể gõ khi đang ở nơi ồn ào..."></textarea>
+                      placeholder="Lời bạn nói sẽ hiện trực tiếp ở đây, hoặc bấm «Gõ văn bản» để mở rộng..."></textarea>
                     <div class="iv-answer-footer">
                       <span class="iv-help">Mẹo: Trả lời theo mạch STAR (Bối cảnh · Nhiệm vụ · Hành động · Kết
                         quả).</span>
@@ -408,10 +466,14 @@
                 </div>
               </div>
 
-              <!-- Cột phụ: Nhật ký hỏi đáp trong phiên -->
-              <aside class="iv-log-card" aria-label="Nhật ký hỏi đáp phiên hiện tại">
+              <!-- Cột phụ: Nhật ký hỏi đáp trong phiên (có thể đóng/mở gọn) -->
+              <aside id="ivLogDrawer" class="iv-log-card" aria-label="Nhật ký hỏi đáp phiên hiện tại">
                 <div class="iv-log-head">
                   <span>Diễn biến buổi phỏng vấn</span>
+                  <button type="button" id="rsCloseLogBtn" class="rs-log-close-btn"
+                    aria-label="Thu gọn cột diễn biến" title="Thu gọn cột diễn biến">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  </button>
                 </div>
                 <div id="ivLogBody" class="iv-log-body"></div>
               </aside>
@@ -535,6 +597,7 @@
       <script src="/js/interview-studio.js"></script>
       <script src="/js/main.js"></script>
       <script src="/js/theme-toggle.js"></script>
+      <script src="/js/robot-screen-ui.js"></script>
     </body>
 
     </html>
