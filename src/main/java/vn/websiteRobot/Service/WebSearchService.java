@@ -44,7 +44,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import vn.websiteRobot.Domain.DTO.WebSearchResult;
 
 /**
- * Dịch vụ tìm kiếm web tốc độ cao cho trang "Phòng luyện nhanh" (/chat):
+ * Dịch vụ tìm kiếm web tốc độ cao cho trang "Phòng trò chuyện" (/chat):
  * - TUYỆT ĐỐI KHÔNG cào (crawl) nội dung trang đích; chỉ lấy title, url,
  * snippet trực tiếp.
  * - Khóa cứng 2 tầng timeout: connect 1.5s, request 2.5s, trần tổng

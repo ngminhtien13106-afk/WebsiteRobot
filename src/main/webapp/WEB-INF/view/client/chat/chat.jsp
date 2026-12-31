@@ -39,7 +39,7 @@
           <jsp:include page="../layout/head.jsp" />
 
           <div class="lp-stage">
-            <section class="lp-panel lp-panel--workspace is-active" aria-label="Phòng luyện nhanh">
+            <section class="lp-panel lp-panel--workspace is-active" aria-label="Phòng trò chuyện">
               <div class="lp-container">
                 <main class="lp-workspace-fill p-0">
                   <div class="row g-3 align-items-stretch lp-workspace-row">

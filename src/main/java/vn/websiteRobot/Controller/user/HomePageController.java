@@ -50,8 +50,6 @@ public class HomePageController {
     return "client/homePage/page";
   }
 
-
-
   @GetMapping("/chat")
   public String showChat() {
     return "client/chat/chat";
@@ -75,7 +73,8 @@ public class HomePageController {
         .toList();
   }
 
-  // Endpoint đồng bộ cho /chat (trả JSON kèm ragUsed, ragSources, webSearchUsed, webSources)
+  // Endpoint đồng bộ cho /chat (trả JSON kèm ragUsed, ragSources, webSearchUsed,
+  // webSources)
   @PostMapping("/api/robot/chat")
   @ResponseBody
   public Map<String, Object> getValueMessage(
@@ -110,7 +109,8 @@ public class HomePageController {
    * Endpoint SSE cho /chat (trò chuyện tự do bằng qwen3:1.7b + RAG + Web Search):
    * - event "token": đẩy từng cụm chữ để hiển thị mượt
    * - event "sentence": đẩy từng câu hoàn chỉnh để Frontend gọi TTS
-   * - event "done": hoàn tất kèm ragUsed, ragSources, webSearchUsed, webSources, error và đã lưu lịch sử (khi không lỗi)
+   * - event "done": hoàn tất kèm ragUsed, ragSources, webSearchUsed, webSources,
+   * error và đã lưu lịch sử (khi không lỗi)
    */
   @PostMapping(value = "/api/robot/chat/stream", produces = "text/event-stream;charset=UTF-8")
   public SseEmitter streamMessage(

@@ -14,7 +14,7 @@
 
               <div class="lp-footer-links">
                 <a href="/">Trang chủ</a>
-                <a href="/chat">Phòng luyện nhanh</a>
+                <a href="/chat">Phòng trò chuyện</a>
                 <a href="/interview">Phòng phỏng vấn</a>
                 <a href="/page/conversation">Lịch sử</a>
               </div>

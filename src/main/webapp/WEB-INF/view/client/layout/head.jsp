@@ -25,7 +25,7 @@
                 </li>
                 <li>
                   <a href="/chat" class="lp-nav-item">
-                    Phòng luyện nhanh
+                    Phòng trò chuyện
                   </a>
                 </li>
                 <li>

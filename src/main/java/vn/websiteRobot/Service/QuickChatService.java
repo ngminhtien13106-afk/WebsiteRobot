@@ -44,10 +44,11 @@ import vn.websiteRobot.Service.rag.RagModels.RetrievedChunk;
 import vn.websiteRobot.Service.rag.RagService;
 
 /**
- * Luồng trò chuyện tự do chuyên biệt cho trang "Phòng luyện nhanh" (/chat):
+ * Luồng trò chuyện tự do chuyên biệt cho trang "Phòng trò chuyện" (/chat):
  * - Gọi trực tiếp model gốc qwen3:1.7b trên Ollama (stream=false, think=false),
- *   TUYỆT ĐỐI không dùng model interview-bot hay kịch bản phỏng vấn cứng.
- * - Tích hợp thông minh RagService (bỏ qua câu xã giao ngắn, chỉ bơm top-2 đoạn >= 0.50, <= 900 ký tự).
+ * TUYỆT ĐỐI không dùng model interview-bot hay kịch bản phỏng vấn cứng.
+ * - Tích hợp thông minh RagService (bỏ qua câu xã giao ngắn, chỉ bơm top-2 đoạn
+ * >= 0.50, <= 900 ký tự).
  * - Gửi tối đa 8 tin nhắn lịch sử gần nhất để nhẹ RAM và giữ ngữ cảnh tự nhiên.
  */
 @Service
@@ -76,9 +77,11 @@ public class QuickChatService {
     }
   });
 
-  private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile("<think>[\\s\\S]*?</think>", Pattern.CASE_INSENSITIVE);
+  private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile("<think>[\\s\\S]*?</think>",
+      Pattern.CASE_INSENSITIVE);
   private static final Pattern UNCLOSED_THINK_PATTERN = Pattern.compile("<think>[\\s\\S]*$", Pattern.CASE_INSENSITIVE);
-  private static final Pattern MARKDOWN_LINK_PATTERN = Pattern.compile("\\[([^\\]]+)\\]\\(\\s*https?://[^\\s)]+\\s*\\)", Pattern.CASE_INSENSITIVE);
+  private static final Pattern MARKDOWN_LINK_PATTERN = Pattern.compile("\\[([^\\]]+)\\]\\(\\s*https?://[^\\s)]+\\s*\\)",
+      Pattern.CASE_INSENSITIVE);
   private static final Pattern RAW_URL_PATTERN = Pattern.compile("(?i)\\(?\\b(?:https?://|www\\.)[^\\s)\\]<>\"']+\\)?");
   private static final Pattern PUNCTUATION_PATTERN = Pattern.compile("[\\p{Punct}？！。、，]+");
   private static final Pattern GREETING_COMPOSITE_PATTERN = Pattern.compile(
@@ -151,7 +154,8 @@ public class QuickChatService {
         List<WebSource> webSources,
         String webSearchNote,
         String webSearchStatus) {
-      return success(answer, ragUsed, ragSources, ragBadge, webSearchUsed, webSources, webSearchNote, webSearchStatus, ChatTiming.zero());
+      return success(answer, ragUsed, ragSources, ragBadge, webSearchUsed, webSources, webSearchNote, webSearchStatus,
+          ChatTiming.zero());
     }
 
     public static QuickChatResult success(
@@ -267,7 +271,8 @@ public class QuickChatService {
         && shouldTriggerWebSearch(trimmedMessage);
 
     // Tránh Model Thrashing trên máy 8 GB RAM:
-    // Nếu đang bật Web Search và RAG đang dùng Ollama embedding -> BỎ QUA RAG để Ollama không gỡ qwen3:1.7b khỏi RAM.
+    // Nếu đang bật Web Search và RAG đang dùng Ollama embedding -> BỎ QUA RAG để
+    // Ollama không gỡ qwen3:1.7b khỏi RAM.
     boolean ragUsesOllama = ragService != null && isRagUsingOllamaEmbedding();
     boolean willRunRag = ragService != null
         && shouldTriggerRag(trimmedMessage)
@@ -277,7 +282,8 @@ public class QuickChatService {
     RagContextResult ragContext = RagContextResult.empty();
 
     if (willRunWebSearch && willRunRag) {
-      // Chạy Web Search và RAG cục bộ (ONNX/keyword) SONG SONG để cắt giảm tối đa thời gian chờ
+      // Chạy Web Search và RAG cục bộ (ONNX/keyword) SONG SONG để cắt giảm tối đa
+      // thời gian chờ
       String searchQuery = buildWebSearchQuery(trimmedMessage);
       CompletableFuture<WebSearchOutcome> webFuture = CompletableFuture.supplyAsync(() -> {
         long t0 = System.nanoTime();
@@ -604,7 +610,8 @@ public class QuickChatService {
       return webContextBlock.trim();
     }
 
-    // Khi có cả RAG cục bộ và Web Search, khóa chặt tổng <= 750 ký tự (ưu tiên giữ trọn khối Web Search <= 650 ký tự)
+    // Khi có cả RAG cục bộ và Web Search, khóa chặt tổng <= 750 ký tự (ưu tiên giữ
+    // trọn khối Web Search <= 650 ký tự)
     String web = webContextBlock.trim();
     String compactRag = compactRagForCombinedContext(ragContext);
     if (compactRag.length() + 2 + web.length() <= COMBINED_CONTEXT_MAX_CHARS) {
@@ -776,15 +783,16 @@ public class QuickChatService {
 
   private String buildSystemPrompt(String targetLanguage) {
     return switch (targetLanguage) {
-      case "English" -> """
-          /no_think
-          You are LingoPrep, a friendly, smart conversational assistant.
-          Mandatory rules:
-          - Reply strictly in natural, clear English only.
-          - Answer the user's exact question directly and helpfully (for example, if they greet you or ask your name, introduce yourself naturally as LingoPrep; if they ask about work, AI, technology, or study, give practical advice and discuss directly).
-          - NEVER force job interview questions and NEVER use canned interviewer templates.
-          - Keep responses concise (about 2 to 5 natural spoken sentences) so they sound smooth when read aloud by TTS. Avoid heavy Markdown, bullet lists, symbols, or emojis.
-          """;
+      case "English" ->
+        """
+            /no_think
+            You are LingoPrep, a friendly, smart conversational assistant.
+            Mandatory rules:
+            - Reply strictly in natural, clear English only.
+            - Answer the user's exact question directly and helpfully (for example, if they greet you or ask your name, introduce yourself naturally as LingoPrep; if they ask about work, AI, technology, or study, give practical advice and discuss directly).
+            - NEVER force job interview questions and NEVER use canned interviewer templates.
+            - Keep responses concise (about 2 to 5 natural spoken sentences) so they sound smooth when read aloud by TTS. Avoid heavy Markdown, bullet lists, symbols, or emojis.
+            """;
 
       case "Japanese" -> """
           /no_think
@@ -816,15 +824,16 @@ public class QuickChatService {
           - 控制在2到5句简洁口语，方便语音朗读（TTS），避免复杂 Markdown 符号和表情符号。
           """;
 
-      default -> """
-          /no_think
-          Bạn là trợ lý trò chuyện LingoPrep thân thiện, thông minh và trả lời thẳng vào câu hỏi của người dùng.
-          Quy tắc bắt buộc:
-          - Bắt buộc chỉ trả lời bằng Tiếng Việt tự nhiên, gần gũi và lịch sự.
-          - Trả lời trực tiếp, đúng điều người dùng vừa hỏi (ví dụ: nếu người dùng chào hỏi hoặc hỏi tên thì giới thiệu tự nhiên mình là LingoPrep; nếu người dùng hỏi về khó khăn khi dùng AI vào công việc hay kiến thức chuyên môn thì trao đổi thẳng và gợi ý thực tế).
-          - TUYỆT ĐỐI KHÔNG ép hỏi phỏng vấn, KHÔNG tự nhét các câu mẫu kiểu phỏng vấn như "Tôi ghi nhận hướng làm của bạn...".
-          - Trả lời súc tích khoảng 2 đến 5 câu, văn phong tự nhiên dễ nghe khi đọc bằng giọng nói TTS; tránh Markdown rườm rà, ký hiệu thừa hoặc emoji.
-          """;
+      default ->
+        """
+            /no_think
+            Bạn là trợ lý trò chuyện LingoPrep thân thiện, thông minh và trả lời thẳng vào câu hỏi của người dùng.
+            Quy tắc bắt buộc:
+            - Bắt buộc chỉ trả lời bằng Tiếng Việt tự nhiên, gần gũi và lịch sự.
+            - Trả lời trực tiếp, đúng điều người dùng vừa hỏi (ví dụ: nếu người dùng chào hỏi hoặc hỏi tên thì giới thiệu tự nhiên mình là LingoPrep; nếu người dùng hỏi về khó khăn khi dùng AI vào công việc hay kiến thức chuyên môn thì trao đổi thẳng và gợi ý thực tế).
+            - TUYỆT ĐỐI KHÔNG ép hỏi phỏng vấn, KHÔNG tự nhét các câu mẫu kiểu phỏng vấn như "Tôi ghi nhận hướng làm của bạn...".
+            - Trả lời súc tích khoảng 2 đến 5 câu, văn phong tự nhiên dễ nghe khi đọc bằng giọng nói TTS; tránh Markdown rườm rà, ký hiệu thừa hoặc emoji.
+            """;
     };
   }
 
@@ -908,7 +917,7 @@ public class QuickChatService {
     boolean hasCjkIdeograph = false;
     boolean hasVietnameseDiacritic = false;
 
-    for (int i = 0; i < text.length(); ) {
+    for (int i = 0; i < text.length();) {
       int cp = text.codePointAt(i);
       i += Character.charCount(cp);
 
@@ -963,7 +972,7 @@ public class QuickChatService {
       return "";
     }
     StringBuilder sb = new StringBuilder(text.length());
-    for (int i = 0; i < text.length(); ) {
+    for (int i = 0; i < text.length();) {
       int cp = text.codePointAt(i);
       i += Character.charCount(cp);
       if ((cp >= 0x1F300 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) || cp == 0xFE0F || cp == 0x200D) {
