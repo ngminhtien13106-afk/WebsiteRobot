@@ -1,0 +1,708 @@
+/* =========================================================
+   LINGOPREP — LIGHT / DARK THEME MODE (STUDIO DARK)
+   Light Mode: 100% unchanged from existing stylesheets.
+   Dark Mode:  html[data-theme="dark"]
+     bg #111316 | surface #181B20 | soft #1F242C | border #2A303B
+     ink #F1F3F5 | muted #9CA3AF | accent #14B8A6 | warn #F97316
+========================================================= */
+
+/* ---------------------------------------------------------
+   1. NAVBAR THEME TOGGLE BUTTON (LIGHT + DARK)
+--------------------------------------------------------- */
+.lp-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: var(--lp-radius-sm, 8px);
+  border: 1px solid var(--lp-border, #E4E4DF);
+  background: var(--lp-surface-soft, #FAFAF7);
+  color: var(--lp-ink-secondary, #484E56);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.lp-theme-toggle:hover {
+  background: var(--lp-accent-soft, #EDF7F5);
+  border-color: var(--lp-accent-border, #BFE3DD);
+  color: var(--lp-accent, #0F766E);
+}
+
+.lp-theme-toggle:focus-visible {
+  outline: 2px solid var(--lp-accent, #0F766E);
+  outline-offset: 2px;
+}
+
+.lp-theme-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.lp-theme-icon--sun {
+  display: none;
+}
+
+html[data-theme="dark"] .lp-theme-icon--moon {
+  display: none;
+}
+
+html[data-theme="dark"] .lp-theme-icon--sun {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .lp-theme-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lp-theme-icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+@media (max-width: 420px) {
+  .lp-nav {
+    gap: 10px;
+  }
+
+  .lp-nav-actions {
+    gap: 7px;
+  }
+
+  .lp-nav-toggle {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ---------------------------------------------------------
+   2. SMOOTH THEME SWITCH TRANSITION (RESPECTS REDUCED MOTION)
+--------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.lp-theme-transitioning,
+  html.lp-theme-transitioning body,
+  html.lp-theme-transitioning .lp-header,
+  html.lp-theme-transitioning .lp-footer,
+  html.lp-theme-transitioning .lp-nav-links,
+  html.lp-theme-transitioning .lp-nav-item,
+  html.lp-theme-transitioning .lp-theme-toggle,
+  html.lp-theme-transitioning .rm-sidebar,
+  html.lp-theme-transitioning .rm-sidebar-footer,
+  html.lp-theme-transitioning .rm-language-scroll,
+  html.lp-theme-transitioning .rm-chat-card,
+  html.lp-theme-transitioning .rm-card,
+  html.lp-theme-transitioning .rm-card-header-bar,
+  html.lp-theme-transitioning .rm-star-history-grid,
+  html.lp-theme-transitioning .rm-sidebar-pagination,
+  html.lp-theme-transitioning .chat-header,
+  html.lp-theme-transitioning .chat-scroll-shell,
+  html.lp-theme-transitioning .chat-display-area,
+  html.lp-theme-transitioning .chat-composer-wrapper,
+  html.lp-theme-transitioning .chat-composer,
+  html.lp-theme-transitioning .chat-bubble,
+  html.lp-theme-transitioning .iv-card,
+  html.lp-theme-transitioning .iv-stage-card,
+  html.lp-theme-transitioning .iv-log-card,
+  html.lp-theme-transitioning .iv-room-topbar,
+  html.lp-theme-transitioning .iv-choice-btn,
+  html.lp-theme-transitioning .iv-toggle-row,
+  html.lp-theme-transitioning .iv-textarea,
+  html.lp-theme-transitioning .iv-answer-input,
+  html.lp-theme-transitioning .cv-popover,
+  html.lp-theme-transitioning .cv-modal,
+  html.lp-theme-transitioning .cv-summary-card,
+  html.lp-theme-transitioning .lp-pet-dock,
+  html.lp-theme-transitioning .lp-pet-bubble {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+  }
+}
+
+/* ---------------------------------------------------------
+   3. STUDIO DARK PALETTE TOKENS (html[data-theme="dark"])
+--------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Landing & Global Layout tokens */
+  --lp-bg: #111316;
+  --lp-surface: #181B20;
+  --lp-surface-soft: #1F242C;
+  --lp-ink: #F1F3F5;
+  --lp-ink-secondary: #B8C0CC;
+  --lp-ink-muted: #9CA3AF;
+  --lp-border: #2A303B;
+  --lp-border-strong: #37404E;
+  --lp-accent: #14B8A6;
+  --lp-accent-hover: #2DD4BF;
+  --lp-accent-soft: rgba(20, 184, 166, 0.14);
+  --lp-accent-border: rgba(20, 184, 166, 0.36);
+  --lp-warn: #F97316;
+  --lp-warn-soft: rgba(249, 115, 22, 0.14);
+  --lp-warn-border: rgba(249, 115, 22, 0.38);
+
+  /* Quick Practice & History tokens */
+  --rm-primary: #14B8A6;
+  --rm-primary-dark: #2DD4BF;
+  --rm-accent: #14B8A6;
+  --rm-background: #111316;
+  --rm-surface: #181B20;
+  --rm-border: #2A303B;
+  --rm-text: #F1F3F5;
+  --rm-muted: #9CA3AF;
+  --rm-warn: #F97316;
+  --rm-warn-soft: rgba(249, 115, 22, 0.14);
+  --rm-warn-border: rgba(249, 115, 22, 0.38);
+  --rm-accent-soft: rgba(20, 184, 166, 0.14);
+  --rm-accent-border: rgba(20, 184, 166, 0.36);
+
+  /* Interview Studio & CV Intake tokens */
+  --iv-bg: #111316;
+  --iv-surface: #181B20;
+  --iv-surface-soft: #1F242C;
+  --iv-ink: #F1F3F5;
+  --iv-ink-sec: #B8C0CC;
+  --iv-ink-muted: #9CA3AF;
+  --iv-border: #2A303B;
+  --iv-border-strong: #37404E;
+  --iv-accent: #14B8A6;
+  --iv-accent-hover: #2DD4BF;
+  --iv-accent-soft: rgba(20, 184, 166, 0.14);
+  --iv-accent-border: rgba(20, 184, 166, 0.36);
+  --iv-warn: #F97316;
+  --iv-warn-soft: rgba(249, 115, 22, 0.14);
+  --iv-warn-border: rgba(249, 115, 22, 0.38);
+
+  /* Bootstrap 5 base token alignment */
+  --bs-body-bg: #111316;
+  --bs-body-color: #F1F3F5;
+  --bs-border-color: #2A303B;
+  --bs-secondary-color: #9CA3AF;
+  --bs-emphasis-color: #F1F3F5;
+}
+
+/* ---------------------------------------------------------
+   4. GLOBAL SURFACES, NAVBAR, BUTTONS & CONTRAST ON ACCENT
+--------------------------------------------------------- */
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] body.lp-page,
+html[data-theme="dark"] body.iv-body {
+  background-color: #111316;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .text-secondary,
+html[data-theme="dark"] .text-muted {
+  color: #9CA3AF !important;
+}
+
+html[data-theme="dark"] .lp-brand-mark,
+html[data-theme="dark"] .rm-sidebar-logo {
+  background: #14B8A6;
+  color: #081412;
+}
+
+html[data-theme="dark"] .lp-nav-item:hover {
+  background: #1F242C;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .lp-nav-toggle {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .lp-nav-toggle:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .lp-theme-toggle {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .lp-theme-toggle:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+/* Primary accent buttons: high-contrast dark ink on #14B8A6 (ratio > 8:1) */
+html[data-theme="dark"] .lp-btn-primary,
+html[data-theme="dark"] .iv-btn-primary,
+html[data-theme="dark"] .iv-mic-main-btn,
+html[data-theme="dark"] .iv-btn-outline.is-highlighted,
+html[data-theme="dark"] .btn-send-chat,
+html[data-theme="dark"] .lp-lang-btn.is-active {
+  background: #14B8A6;
+  border-color: #14B8A6;
+  color: #081412;
+}
+
+html[data-theme="dark"] .lp-btn-primary:hover,
+html[data-theme="dark"] .iv-btn-primary:hover,
+html[data-theme="dark"] .iv-mic-main-btn:hover,
+html[data-theme="dark"] .iv-btn-outline.is-highlighted:hover,
+html[data-theme="dark"] .btn-send-chat:hover {
+  background: #2DD4BF;
+  border-color: #2DD4BF;
+  color: #081412;
+}
+
+html[data-theme="dark"] .iv-mic-main-btn.is-listening,
+html[data-theme="dark"] .iv-btn-warn:hover {
+  background: #F97316;
+  border-color: #F97316;
+  color: #081412;
+}
+
+/* ---------------------------------------------------------
+   5. HOME PAGE (/) & COMPANION PET
+--------------------------------------------------------- */
+html[data-theme="dark"] .lp-pet-layer {
+  --pet-surface: #181B20;
+  --pet-border: #2A303B;
+  --pet-border-strong: #37404E;
+  --pet-ink: #F1F3F5;
+  --pet-ink-muted: #9CA3AF;
+  --pet-accent: #14B8A6;
+  --pet-accent-soft: rgba(20, 184, 166, 0.14);
+  --pet-accent-border: rgba(20, 184, 166, 0.36);
+}
+
+html[data-theme="dark"] .lp-pet-dock {
+  background: #181B20;
+  border-color: #2A303B;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+}
+
+html[data-theme="dark"] .lp-pet-dock:hover {
+  border-color: #37404E;
+}
+
+html[data-theme="dark"] .lp-pet-dock:focus-within {
+  border-color: #14B8A6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+}
+
+html[data-theme="dark"] .lp-pet-select,
+html[data-theme="dark"] .lp-pet-select option {
+  background-color: #181B20;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .lp-pet-bubble {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .lp-pet-bubble-arrow {
+  background: #181B20;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .lp-pet-bubble-close {
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .lp-pet-bubble-close:hover {
+  background: rgba(20, 184, 166, 0.14);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .lp-pet-shadow {
+  background: rgba(0, 0, 0, 0.42);
+}
+
+html[data-theme="dark"] .lp-pet-click-mark {
+  border-color: #14B8A6;
+  background: rgba(20, 184, 166, 0.16);
+}
+
+/* ---------------------------------------------------------
+   6. QUICK PRACTICE CHAT (/chat) — SIDEBAR, MESSAGES, COMPOSER
+--------------------------------------------------------- */
+html[data-theme="dark"] .rm-sidebar,
+html[data-theme="dark"] .rm-chat-card,
+html[data-theme="dark"] .chat-header,
+html[data-theme="dark"] .chat-composer-wrapper,
+html[data-theme="dark"] .rm-sidebar-footer {
+  background: #181B20;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .rm-language-scroll {
+  background-color: #111316;
+  border-color: #2A303B;
+  scrollbar-color: #2A303B transparent;
+}
+
+html[data-theme="dark"] .rm-language-scroll::-webkit-scrollbar-thumb {
+  background: #2A303B;
+}
+
+html[data-theme="dark"] .rm-sidebar-item:hover {
+  background: #1F242C;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .rm-sidebar-item.active {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .btn-new-chat {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .btn-new-chat:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .chat-scroll-shell,
+html[data-theme="dark"] .chat-display-area {
+  background: #111316;
+  scrollbar-color: #2A303B transparent;
+}
+
+html[data-theme="dark"] .chat-display-area::-webkit-scrollbar-thumb {
+  background: #2A303B;
+}
+
+html[data-theme="dark"] .chat-display-area::-webkit-scrollbar-thumb:hover {
+  background: #3B4454;
+}
+
+html[data-theme="dark"] .welcome-hint {
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .user-avatar {
+  background: #1F242C;
+  border: 1px solid #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .chat-bubble-user {
+  background: #14B8A6;
+  border-color: #14B8A6;
+  color: #081412;
+}
+
+html[data-theme="dark"] .chat-bubble-robot {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .chat-bubble-error {
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.38);
+  color: #F97316;
+}
+
+html[data-theme="dark"] .typing-bubble {
+  background: #1F242C;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .chat-scroll-bottom-btn {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+
+html[data-theme="dark"] .chat-scroll-bottom-btn:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .btn-speak {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .btn-speak:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #2DD4BF;
+}
+
+html[data-theme="dark"] .chat-web-source-chip {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .chat-web-source-chip:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .chat-web-note,
+html[data-theme="dark"] .chat-timing-pill {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .web-search-toggle {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .web-search-toggle:hover {
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .web-search-switch-track {
+  background: #2A303B;
+}
+
+html[data-theme="dark"] .web-search-switch-thumb {
+  background: #F1F3F5;
+}
+
+html[data-theme="dark"] .web-search-toggle.is-active {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .web-search-toggle.is-active .web-search-switch-track {
+  background: #14B8A6;
+}
+
+html[data-theme="dark"] .web-search-toggle.is-active .web-search-switch-thumb {
+  background: #081412;
+}
+
+html[data-theme="dark"] .chat-composer {
+  background: #1F242C;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .chat-composer:focus-within {
+  border-color: #14B8A6;
+}
+
+html[data-theme="dark"] .chat-input {
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .chat-input::placeholder {
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .mic-button {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .mic-button:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .mic-button.recording {
+  background: #F97316;
+  border-color: #F97316;
+  color: #081412;
+}
+
+/* ---------------------------------------------------------
+   7. INTERVIEW STUDIO (/interview) — SETUP, CV INTAKE, LIVE, REPORT
+--------------------------------------------------------- */
+html[data-theme="dark"] .iv-textarea::placeholder,
+html[data-theme="dark"] .iv-answer-input::placeholder {
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .iv-textarea:focus,
+html[data-theme="dark"] .iv-answer-input:focus {
+  background: #1F242C;
+  border-color: #14B8A6;
+}
+
+html[data-theme="dark"] .iv-btn-outline {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .iv-btn-outline:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: #14B8A6;
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .cv-plus-btn {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .cv-popover {
+  background: #181B20;
+  border-color: #2A303B;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+
+html[data-theme="dark"] .cv-popover-icon {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .cv-popover-item:hover .cv-popover-icon {
+  background: #181B20;
+  border-color: rgba(20, 184, 166, 0.36);
+}
+
+html[data-theme="dark"] .cv-chip-btn {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .cv-skill-tag {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .cv-modal-backdrop {
+  background: rgba(5, 7, 10, 0.74);
+}
+
+html[data-theme="dark"] .cv-modal {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .cv-camera-stage {
+  background: #0B0D10;
+  border-color: #2A303B;
+}
+
+/* Live Studio Robot SVG accent alignment */
+html[data-theme="dark"] .iv-robot-svg .iv-svg-ring-2 {
+  stroke: #14B8A6;
+}
+
+html[data-theme="dark"] .iv-robot-svg .iv-svg-bar,
+html[data-theme="dark"] .iv-robot-svg circle[fill="#0F766E"] {
+  fill: #14B8A6;
+}
+
+/* ---------------------------------------------------------
+   8. HISTORY PAGE (/history & /page/conversation)
+--------------------------------------------------------- */
+html[data-theme="dark"] .rm-card,
+html[data-theme="dark"] .rm-card-header-bar {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .rm-star-history-grid {
+  background: #111316;
+}
+
+html[data-theme="dark"] .iv-history-item {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .rm-history-table {
+  --bs-table-bg: #181B20;
+  --bs-table-color: #F1F3F5;
+  --bs-table-hover-bg: #1F242C;
+  --bs-table-hover-color: #F1F3F5;
+  --bs-table-border-color: #2A303B;
+  --bs-table-striped-bg: #181B20;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .rm-history-table thead th {
+  background: #1F242C;
+  color: #9CA3AF;
+  border-bottom-color: #2A303B;
+}
+
+html[data-theme="dark"] .rm-history-table tbody td {
+  background-color: transparent;
+  color: #F1F3F5;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .rm-btn-view:hover {
+  background: #14B8A6;
+  border-color: #14B8A6;
+  color: #081412;
+}
+
+html[data-theme="dark"] .rm-btn-delete:hover {
+  background: #F97316;
+  border-color: #F97316;
+  color: #081412;
+}
+
+html[data-theme="dark"] .rm-sidebar-pagination {
+  background-color: #181B20;
+  border-color: #2A303B;
+}
+
+html[data-theme="dark"] .rm-sidebar-pagination .page-link {
+  background: #1F242C;
+  border-color: #2A303B;
+  color: #F1F3F5;
+}
+
+html[data-theme="dark"] .rm-sidebar-pagination .page-link:hover {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.36);
+  color: #14B8A6;
+}
+
+html[data-theme="dark"] .rm-sidebar-pagination .page-link.active {
+  background: #14B8A6;
+  border-color: #14B8A6;
+  color: #081412;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .rm-sidebar-pagination .page-item.disabled .page-link {
+  background: #181B20;
+  border-color: #2A303B;
+  color: #6B7280;
+  opacity: 0.65;
+}

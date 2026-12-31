@@ -6,6 +6,7 @@
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <script src="/js/theme-init.js"></script>
       <title>LingoPrep — Luyện phỏng vấn đa ngôn ngữ bằng giọng nói</title>
 
       <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -18,6 +19,7 @@
       <link rel="stylesheet" href="/css/robot-control.css">
       <link rel="stylesheet" href="/css/interview-studio.css">
       <link rel="stylesheet" href="/css/cv-intake.css">
+      <link rel="stylesheet" href="/css/theme-mode.css">
       <c:if test="${not empty _csrf}">
         <meta name="_csrf" content="${_csrf.token}" />
         <meta name="_csrf_header" content="${_csrf.headerName}" />
@@ -532,6 +534,7 @@
       <script src="/js/cv-intake.js"></script>
       <script src="/js/interview-studio.js"></script>
       <script src="/js/main.js"></script>
+      <script src="/js/theme-toggle.js"></script>
     </body>
 
     </html>

@@ -8,6 +8,7 @@
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <script src="/js/theme-init.js"></script>
           <title>LingoPrep — Luyện phỏng vấn đa ngôn ngữ bằng giọng nói</title>
 
           <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -25,6 +26,7 @@
           <link rel="stylesheet" href="/css/robot-control.css">
           <link rel="stylesheet" href="/css/microphone.css">
           <link rel="stylesheet" href="/css/volume.css">
+          <link rel="stylesheet" href="/css/theme-mode.css">
 
 
           <c:if test="${not empty _csrf}">
@@ -63,6 +65,7 @@
           <script src="/js/voice.js"></script>
           <script src="/js/chatRobot-control.js"></script>
           <script src="/js/main.js"></script>
+          <script src="/js/theme-toggle.js"></script>
 
 
         </body>
