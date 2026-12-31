@@ -6,12 +6,33 @@ document.addEventListener("DOMContentLoaded", async function () {
     const btnScrollBottom = document.getElementById("btnScrollBottom");
     const sendButton = document.getElementById("btnSendChat");
     const btnNewConser = document.getElementById("btnNewConver");
+    const webSearchToggleBtn = document.getElementById("btnWebSearchToggle");
     const currentConversationElement = document.getElementById("currentConversationId");
     const pageConversationId = currentConversationElement?.value;
 
     if (!chatForm || !chatInput || !chatDisplay || !sendButton) {
         console.error("Không tìm thấy thành phần chat!");
         return;
+    }
+
+    // Trạng thái bật/tắt Tìm kiếm web (lưu trong localStorage, mặc định tắt để chat nhanh)
+    const WEB_SEARCH_STORAGE_KEY = "chatUseWebSearch";
+    let useWebSearch = localStorage.getItem(WEB_SEARCH_STORAGE_KEY) === "true";
+
+    function syncWebSearchToggleUI() {
+        if (!webSearchToggleBtn) return;
+        webSearchToggleBtn.classList.toggle("is-active", useWebSearch);
+        webSearchToggleBtn.setAttribute("aria-checked", useWebSearch ? "true" : "false");
+    }
+
+    syncWebSearchToggleUI();
+
+    if (webSearchToggleBtn) {
+        webSearchToggleBtn.addEventListener("click", function () {
+            useWebSearch = !useWebSearch;
+            localStorage.setItem(WEB_SEARCH_STORAGE_KEY, String(useWebSearch));
+            syncWebSearchToggleUI();
+        });
     }
 
     // Ngôn ngữ RoboMate sẽ sử dụng để trả lời (đồng bộ với .language-option[data-language])
@@ -671,6 +692,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         const formData = new FormData(chatForm);
         formData.append("conversationId", conversationId);
         formData.append("responseLanguage", currentResponseLang);
+        const searchEnabledForTurn = Boolean(useWebSearch);
+        formData.append("useWebSearch", String(searchEnabledForTurn));
 
         const storedCvSessionId =
             sessionStorage.getItem("cvSessionId") || localStorage.getItem("cvSessionId");
@@ -681,8 +704,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         addMessage(message, "user");
         chatInput.value = "";
 
-        setSendingState(true);
-        showTypingIndicator();
+        setSendingState(true, searchEnabledForTurn);
+        showTypingIndicator(searchEnabledForTurn);
 
         let streamBubble = null;
         let streamAudioSession = null;
@@ -753,6 +776,14 @@ document.addEventListener("DOMContentLoaded", async function () {
                         bubble.setText(fullAnswer);
                         if (payload?.ragUsed) {
                             bubble.showRagBadge(payload?.ragBadge, payload?.ragSources);
+                        }
+                        if (payload?.webSearchUsed && Array.isArray(payload?.webSources) && payload.webSources.length > 0) {
+                            bubble.showWebSources(payload.webSources);
+                        } else if (payload?.webSearchNote) {
+                            bubble.showWebNote(payload.webSearchNote);
+                        }
+                        if (payload?.timingMs && (payload?.webSearchUsed || payload?.webSearchNote)) {
+                            bubble.showTimingBadge(payload.timingMs, Boolean(payload?.webSearchUsed));
                         }
                     }
                     if (streamAudioSession !== null) {
@@ -841,7 +872,36 @@ document.addEventListener("DOMContentLoaded", async function () {
         wrapper.appendChild(bubble);
         chatDisplay.appendChild(wrapper);
 
+        let metaRowEl = null;
         let ragBadgeEl = null;
+        let webSourcesRendered = false;
+        let webNoteEl = null;
+        let timingBadgeEl = null;
+
+        function ensureMetaRow() {
+            if (!metaRowEl) {
+                metaRowEl = document.createElement("div");
+                metaRowEl.className = "chat-meta-row";
+                wrapper.appendChild(metaRowEl);
+            }
+            return metaRowEl;
+        }
+
+        function formatWebSourceLabel(source) {
+            const rawUrl = (source?.url || "").trim();
+            const rawTitle = (source?.title || "").trim();
+            let hostname = "";
+            try {
+                hostname = new URL(rawUrl).hostname.replace(/^www\./i, "");
+            } catch (_) {
+                hostname = "";
+            }
+            if (rawTitle) {
+                const shortTitle = rawTitle.length > 34 ? rawTitle.slice(0, 33).trimEnd() + "…" : rawTitle;
+                return hostname ? `${hostname} · ${shortTitle}` : shortTitle;
+            }
+            return hostname || "Nguồn web";
+        }
 
         return {
             wrapper,
@@ -858,6 +918,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             },
             showRagBadge(badgeLabel, sources) {
                 if (ragBadgeEl) return;
+                const row = ensureMetaRow();
                 ragBadgeEl = document.createElement("div");
                 ragBadgeEl.className = "chat-rag-badge";
 
@@ -872,7 +933,77 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 ragBadgeEl.appendChild(icon);
                 ragBadgeEl.appendChild(text);
-                wrapper.appendChild(ragBadgeEl);
+                row.appendChild(ragBadgeEl);
+            },
+            showWebSources(sources) {
+                if (webSourcesRendered || !Array.isArray(sources) || sources.length === 0) return;
+                const validSources = sources
+                    .filter(s => s && typeof s.url === "string" && /^https?:\/\//i.test(s.url.trim()))
+                    .slice(0, 3);
+                if (validSources.length === 0) return;
+
+                webSourcesRendered = true;
+                const row = ensureMetaRow();
+
+                for (const src of validSources) {
+                    const chip = document.createElement("a");
+                    chip.className = "chat-web-source-chip";
+                    chip.href = src.url.trim();
+                    chip.target = "_blank";
+                    chip.rel = "noopener noreferrer";
+                    chip.title = src.title ? `${src.title}\n${src.url}` : src.url;
+
+                    const icon = document.createElement("i");
+                    icon.className = "bi bi-globe2";
+                    icon.setAttribute("aria-hidden", "true");
+
+                    const labelSpan = document.createElement("span");
+                    labelSpan.textContent = formatWebSourceLabel(src);
+
+                    chip.appendChild(icon);
+                    chip.appendChild(labelSpan);
+                    row.appendChild(chip);
+                }
+            },
+            showWebNote(noteText) {
+                if (webNoteEl || !noteText || !String(noteText).trim()) return;
+                const row = ensureMetaRow();
+                webNoteEl = document.createElement("div");
+                webNoteEl.className = "chat-web-note";
+
+                const icon = document.createElement("i");
+                icon.className = "bi bi-wifi-off";
+                icon.setAttribute("aria-hidden", "true");
+
+                const text = document.createElement("span");
+                text.textContent = String(noteText).trim();
+
+                webNoteEl.appendChild(icon);
+                webNoteEl.appendChild(text);
+                row.appendChild(webNoteEl);
+            },
+            showTimingBadge(timingMs, webUsed) {
+                if (timingBadgeEl || !timingMs || typeof timingMs !== "object") return;
+                const webMs = Number(timingMs.webSearchMs || 0);
+                const ragMs = Number(timingMs.ragMs || 0);
+                const ollamaMs = Number(timingMs.ollamaMs || 0);
+                const totalMs = Number(timingMs.totalMs || 0);
+                if (totalMs <= 0 && webMs <= 0) return;
+
+                const row = ensureMetaRow();
+                timingBadgeEl = document.createElement("span");
+                timingBadgeEl.className = "chat-timing-pill font-mono-tabular";
+
+                const formatSec = (ms) => {
+                    if (ms < 100) return `${Math.max(1, Math.round(ms))}ms`;
+                    return `${(ms / 1000).toFixed(1)}s`;
+                };
+
+                timingBadgeEl.textContent = webUsed
+                    ? `Web · ${formatSec(webMs)}`
+                    : `Tổng · ${formatSec(totalMs)}`;
+                timingBadgeEl.title = `Web: ${webMs}ms · RAG: ${ragMs}ms · AI: ${ollamaMs}ms · Tổng: ${(totalMs / 1000).toFixed(2)}s`;
+                row.appendChild(timingBadgeEl);
             }
         };
     }
@@ -956,15 +1087,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     updateScrollBottomButton();
 
-    function setSendingState(isSending) {
+    function setSendingState(isSending, isWebSearch = false) {
         sendButton.disabled = isSending;
 
         if (isSending) {
+            const statusText = isWebSearch ? "Đang tìm kiếm web và trả lời..." : "Đang trả lời...";
             sendButton.innerHTML = `
                 <span class="spinner-border spinner-border-sm"
                       role="status"
                       aria-hidden="true"></span>
-                <span>Đang trả lời...</span>
+                <span class="btn-send-label">${statusText}</span>
             `;
             sendButton.classList.add("sending");
         } else {
@@ -973,8 +1105,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
     }
 
-    function showTypingIndicator() {
+    function showTypingIndicator(isWebSearch = false) {
         removeTypingIndicator();
+
+        const thinkingLabel = isWebSearch ? "đang tìm kiếm web và trả lời" : "đang trả lời";
+        const captionLabel = isWebSearch ? "Đang tìm kiếm web và trả lời..." : "Đang trả lời...";
 
         const wrapper = document.createElement("div");
         wrapper.className = "chat-message robot-message typing-message";
@@ -988,7 +1123,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             <div class="robot-message-content">
                 <span class="message-sender">
                     LingoPrep
-                    <span class="thinking-text">đang trả lời</span>
+                    <span class="thinking-text">${thinkingLabel}</span>
                 </span>
 
                 <div class="typing-bubble">
@@ -999,7 +1134,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     </div>
 
                     <span class="typing-caption">
-                        Đang trả lời...
+                        ${captionLabel}
                     </span>
                 </div>
             </div>

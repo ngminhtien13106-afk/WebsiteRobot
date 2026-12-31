@@ -393,11 +393,19 @@ h5,
   color: var(--rm-warn);
 }
 
+.chat-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  max-width: 100%;
+}
+
 .chat-rag-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 5px;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--rm-accent-soft);
@@ -412,6 +420,77 @@ h5,
   font-size: 11px;
 }
 
+.chat-web-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rm-surface);
+  border: 1px solid var(--rm-border);
+  color: var(--rm-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chat-web-source-chip i {
+  font-size: 11px;
+  color: var(--rm-primary);
+  flex-shrink: 0;
+}
+
+.chat-web-source-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-web-source-chip:hover {
+  background: var(--rm-accent-soft);
+  border-color: var(--rm-accent-border);
+  color: var(--rm-primary);
+}
+
+.chat-web-source-chip:focus-visible {
+  outline: 2px solid var(--rm-primary);
+  outline-offset: 2px;
+}
+
+.chat-web-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #F6F6F2;
+  border: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.chat-web-note i {
+  font-size: 11px;
+}
+
+.chat-timing-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rm-background);
+  border: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 /* =========================================================
    COMPOSER
 ========================================================= */
@@ -423,12 +502,89 @@ h5,
   border-top: 1px solid var(--rm-border);
 }
 
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
 .composer-label {
   display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--rm-muted);
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+
+.web-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--rm-border);
+  background: var(--rm-background);
+  color: var(--rm-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.web-search-toggle i {
+  font-size: 13px;
+}
+
+.web-search-toggle:hover {
+  border-color: var(--rm-accent-border);
+  color: var(--rm-text);
+}
+
+.web-search-toggle:focus-visible {
+  outline: 2px solid var(--rm-primary);
+  outline-offset: 2px;
+}
+
+.web-search-switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: #D4D4CE;
+  transition: background-color 0.16s ease;
+  flex-shrink: 0;
+}
+
+.web-search-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rm-surface);
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.16);
+  transition: transform 0.16s ease;
+}
+
+.web-search-toggle.is-active {
+  background: var(--rm-accent-soft);
+  border-color: var(--rm-accent-border);
+  color: var(--rm-primary);
+  font-weight: 600;
+}
+
+.web-search-toggle.is-active .web-search-switch-track {
+  background: var(--rm-primary);
+}
+
+.web-search-toggle.is-active .web-search-switch-thumb {
+  transform: translateX(12px);
 }
 
 .chat-composer {
@@ -1005,11 +1161,26 @@ h5,
   .btn-send-chat {
     padding: 10px 13px;
   }
+
+  .chat-web-source-chip {
+    max-width: 175px;
+  }
+}
+
+@media (max-width: 576px) {
+  #btnSendChat.sending .btn-send-label {
+    display: none;
+  }
 }
 
 @media (max-width: 400px) {
   .btn-send-chat span {
     display: none;
+  }
+
+  .web-search-toggle {
+    font-size: 12px;
+    padding: 4px 8px;
   }
 }
 

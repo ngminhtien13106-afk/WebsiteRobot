@@ -75,7 +75,7 @@ public class HomePageController {
         .toList();
   }
 
-  // Endpoint đồng bộ cho /chat (trả JSON kèm ragUsed & ragSources)
+  // Endpoint đồng bộ cho /chat (trả JSON kèm ragUsed, ragSources, webSearchUsed, webSources)
   @PostMapping("/api/robot/chat")
   @ResponseBody
   public Map<String, Object> getValueMessage(
@@ -83,6 +83,7 @@ public class HomePageController {
       @RequestParam("conversationId") Long conversationId,
       @RequestParam("responseLanguage") String responseLanguage,
       @RequestParam(value = "cvSessionId", required = false) String cvSessionId,
+      @RequestParam(value = "useWebSearch", defaultValue = "false") boolean useWebSearch,
       HttpSession httpSession) {
 
     if (!conversationService.existsById(conversationId)) {
@@ -91,7 +92,12 @@ public class HomePageController {
 
     String effectiveCvSessionId = resolveCvSessionId(cvSessionId, httpSession);
     List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
-    QuickChatResult result = quickChatService.chat(message, responseLanguage, history, effectiveCvSessionId);
+    QuickChatResult result = quickChatService.chat(
+        message,
+        responseLanguage,
+        history,
+        effectiveCvSessionId,
+        useWebSearch);
 
     if (!result.error()) {
       chatHistoryService.saveChatHistory(conversationId, message, result.answer());
@@ -101,10 +107,10 @@ public class HomePageController {
   }
 
   /**
-   * Endpoint SSE cho /chat (trò chuyện tự do bằng qwen3:1.7b + RAG):
+   * Endpoint SSE cho /chat (trò chuyện tự do bằng qwen3:1.7b + RAG + Web Search):
    * - event "token": đẩy từng cụm chữ để hiển thị mượt
    * - event "sentence": đẩy từng câu hoàn chỉnh để Frontend gọi TTS
-   * - event "done": hoàn tất kèm ragUsed, ragSources, error và đã lưu lịch sử (khi không lỗi)
+   * - event "done": hoàn tất kèm ragUsed, ragSources, webSearchUsed, webSources, error và đã lưu lịch sử (khi không lỗi)
    */
   @PostMapping(value = "/api/robot/chat/stream", produces = "text/event-stream;charset=UTF-8")
   public SseEmitter streamMessage(
@@ -112,6 +118,7 @@ public class HomePageController {
       @RequestParam("conversationId") Long conversationId,
       @RequestParam("responseLanguage") String responseLanguage,
       @RequestParam(value = "cvSessionId", required = false) String cvSessionId,
+      @RequestParam(value = "useWebSearch", defaultValue = "false") boolean useWebSearch,
       HttpSession httpSession) {
 
     String effectiveCvSessionId = resolveCvSessionId(cvSessionId, httpSession);
@@ -146,7 +153,12 @@ public class HomePageController {
         }
 
         List<ChatHistory> history = chatHistoryService.getChatHistory(conversationId);
-        QuickChatResult result = quickChatService.chat(message, responseLanguage, history, effectiveCvSessionId);
+        QuickChatResult result = quickChatService.chat(
+            message,
+            responseLanguage,
+            history,
+            effectiveCvSessionId,
+            useWebSearch);
 
         if (disconnected.get()) {
           return;
@@ -234,6 +246,11 @@ public class HomePageController {
     payload.put("ragUsed", result.ragUsed());
     payload.put("ragSources", result.ragSources());
     payload.put("ragBadge", result.ragBadge() != null ? result.ragBadge() : "");
+    payload.put("webSearchUsed", result.webSearchUsed());
+    payload.put("webSources", result.webSources());
+    payload.put("webSearchNote", result.webSearchNote());
+    payload.put("webSearchStatus", result.webSearchStatus());
+    payload.put("timingMs", result.timingMs());
     payload.put("error", result.error());
     if (result.errorCode() != null) {
       payload.put("errorCode", result.errorCode());

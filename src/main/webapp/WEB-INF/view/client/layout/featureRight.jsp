@@ -103,9 +103,21 @@
 
           <form id="chatInputForm" action="/api/robot/chat" method="post">
 
-            <label id="mic-status" for="chat-message-input" class="composer-label">
-              Tin nhắn của bạn
-            </label>
+            <div class="composer-toolbar">
+              <label id="mic-status" for="chat-message-input" class="composer-label">
+                Tin nhắn của bạn
+              </label>
+
+              <button type="button" id="btnWebSearchToggle" class="web-search-toggle"
+                role="switch" aria-checked="false"
+                title="Bật để tìm kiếm dữ liệu web thời gian thực cho câu trả lời">
+                <i class="bi bi-globe2" aria-hidden="true"></i>
+                <span class="web-search-toggle-label">Tìm kiếm web</span>
+                <span class="web-search-switch-track" aria-hidden="true">
+                  <span class="web-search-switch-thumb"></span>
+                </span>
+              </button>
+            </div>
 
             <div class="chat-composer">
 
