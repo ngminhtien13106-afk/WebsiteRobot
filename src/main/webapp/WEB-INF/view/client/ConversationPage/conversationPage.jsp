@@ -26,6 +26,7 @@
           <link rel="stylesheet" href="/css/theme-mode.css">
           <link rel="stylesheet" href="/css/robot-os-shell.css">
           <link rel="stylesheet" href="/css/robot-os-pages.css">
+          <link rel="stylesheet" href="/css/robot-motion.css">
 
           <c:if test="${not empty _csrf}">
             <meta name="_csrf" content="${_csrf.token}" />
@@ -141,6 +142,7 @@
           <script src="/js/history-progress.js"></script>
           <script src="/js/theme-toggle.js"></script>
           <script src="/js/robot-os-ui.js"></script>
+          <script defer src="/js/robot-motion.js"></script>
 
         </body>
 

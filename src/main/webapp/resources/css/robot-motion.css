@@ -1,0 +1,1313 @@
+/* =========================================================
+   LINGOPREP OS — MOTION & MICRO-INTERACTIONS LAYER
+   Standalone presentational stylesheet (0 layout / color changes).
+   GPU-composited properties only: transform, opacity, clip-path, stroke-dashoffset.
+   Taste Skill: DESIGN_VARIANCE=1 | MOTION_INTENSITY=7 | VISUAL_DENSITY=4
+========================================================= */
+
+:root {
+  --rmo-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --rmo-switch-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --rmo-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --rmo-ripple-bg: rgba(15, 118, 110, 0.18);
+  --rmo-ripple-on-accent: rgba(255, 255, 255, 0.28);
+  --rmo-sheen-core: rgba(45, 212, 191, 0.08);
+  --rmo-sheen-edge: rgba(255, 255, 255, 0.045);
+}
+
+html[data-theme="dark"] {
+  --rmo-ripple-bg: rgba(20, 184, 166, 0.22);
+  --rmo-ripple-on-accent: rgba(7, 20, 18, 0.24);
+  --rmo-sheen-core: rgba(45, 212, 191, 0.10);
+  --rmo-sheen-edge: rgba(255, 255, 255, 0.04);
+}
+
+/* =========================================================
+   1. VISOR PRESENCE — NATURAL EYES, SHEEN & 4-STATE MOTION
+========================================================= */
+
+.ros-visor-bezel {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+
+/* Subtle breathing rim on bezel (Ready / Speaking) + Expanding listening rings */
+.ros-visor-bezel::before,
+.ros-visor-bezel::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid var(--ros-accent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  transform: scale(1);
+  transition: opacity 220ms ease, border-color 220ms ease;
+}
+
+/* Idle Ready state: gentle bezel breath */
+.ros-visor-bezel[data-visor-state="ready"]::before,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="ready"])::before {
+  border-color: var(--ros-accent);
+  animation: rmoBezelBreath 4.2s ease-in-out infinite;
+}
+
+/* Speaking state: lively teal presence ring */
+.ros-visor-bezel[data-visor-state="speaking"]::before,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="speaking"])::before {
+  border-color: var(--ros-visor-eye-bright);
+  animation: rmoBezelSpeak 1.6s ease-in-out infinite;
+}
+
+/* Listening state: 2 concentric expanding sonar rings (scale + opacity only) */
+.ros-visor-bezel[data-visor-state="listening"]::before,
+.ros-visor-bezel[data-visor-state="listening"]::after,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="listening"])::before,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="listening"])::after {
+  border-color: var(--ros-visor-listen);
+  border-width: 2px;
+  animation: rmoListenRing 1.9s var(--rmo-spring) infinite;
+}
+
+.ros-visor-bezel[data-visor-state="listening"]::after,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="listening"])::after {
+  animation-delay: 0.95s;
+}
+
+/* Analyzing state: calm focused rim */
+.ros-visor-bezel[data-visor-state="analyzing"]::before,
+.ros-visor-bezel:has(.ros-visor-screen[data-state="analyzing"])::before {
+  border-color: var(--ros-visor-eye);
+  animation: rmoBezelAnalyze 1.8s ease-in-out infinite;
+}
+
+/* Visor screen glass sheen (::before) + Thinking scan beam (::after) */
+.ros-visor-screen::before {
+  content: "";
+  position: absolute;
+  inset: -12% -45%;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    var(--rmo-sheen-edge) 47%,
+    var(--rmo-sheen-core) 50%,
+    var(--rmo-sheen-edge) 53%,
+    transparent 60%
+  );
+  transform: translate3d(-65%, 0, 0);
+  animation: rmoGlassSheen 9.5s ease-in-out infinite;
+}
+
+.ros-visor-screen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(20, 184, 166, 0.08) 32%,
+    rgba(45, 212, 191, 0.24) 50%,
+    rgba(20, 184, 166, 0.08) 68%,
+    transparent 100%
+  );
+  transform: translate3d(-110%, 0, 0);
+  transition: opacity 180ms ease;
+}
+
+.ros-visor-screen[data-state="analyzing"]::after {
+  opacity: 1;
+  animation: rmoVisorScan 1.75s ease-in-out infinite;
+}
+
+/* Smooth rAF-lerped eye gaze via --eye-x / --eye-y */
+.ros-visor-screen .ros-eyes-group {
+  transform: translate3d(var(--eye-x, 0px), var(--eye-y, 0px), 0);
+  transition: none;
+}
+
+/* Natural blinking (works seamlessly alongside robot-os-ui.js .is-blinking) */
+.ros-visor-screen.is-blinking .ros-eye-wrap,
+.ros-visor-screen.rmo-blink .ros-eye-wrap {
+  transform: scaleY(0.08);
+  transition: transform 95ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Idle Ready state: subtle breathing eyes & calm mouth */
+.ros-visor-screen[data-state="ready"] .ros-eye-capsule {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rmoEyeBreath 3.8s ease-in-out infinite;
+}
+
+.ros-visor-screen[data-state="ready"] .ros-mouth-idle {
+  animation: rmoMouthIdleBreath 4.2s ease-in-out infinite;
+}
+
+/* Standby tap reaction spring */
+.ros-visor-screen.is-happy-tap .ros-eye-happy {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rmoHappyBounce 420ms var(--rmo-spring);
+}
+
+/* Speaking state: positive curved eyes + phase-staggered equalizer */
+.ros-visor-screen[data-state="speaking"] .ros-eye-happy {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rmoSpeakEyeLift 1.15s ease-in-out infinite;
+}
+
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar {
+  animation: rmoEqCadence 0.78s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(1) { animation-delay: 0.00s; animation-duration: 0.74s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(2) { animation-delay: 0.12s; animation-duration: 0.66s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(3) { animation-delay: 0.24s; animation-duration: 0.82s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(4) { animation-delay: 0.08s; animation-duration: 0.62s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(5) { animation-delay: 0.20s; animation-duration: 0.76s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(6) { animation-delay: 0.30s; animation-duration: 0.68s; }
+.ros-visor-screen[data-state="speaking"] .ros-eq-bar:nth-child(7) { animation-delay: 0.14s; animation-duration: 0.80s; }
+
+/* Listening state: attentive eyes + sonar arcs */
+.ros-visor-screen[data-state="listening"] .ros-listen-arc {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rmoListenArcPulse 1.25s ease-in-out infinite;
+}
+
+.ros-visor-screen[data-state="listening"] .ros-listen-arc:nth-child(2) {
+  animation-delay: 0.22s;
+}
+
+.ros-visor-screen[data-state="listening"] .ros-listen-bar {
+  animation: rmoListenCadence 0.92s ease-in-out infinite;
+}
+
+.ros-visor-screen[data-state="listening"] .ros-listen-bar:nth-of-type(1) { animation-delay: 0.00s; }
+.ros-visor-screen[data-state="listening"] .ros-listen-bar:nth-of-type(2) { animation-delay: 0.14s; }
+.ros-visor-screen[data-state="listening"] .ros-listen-bar:nth-of-type(3) { animation-delay: 0.28s; }
+.ros-visor-screen[data-state="listening"] .ros-listen-bar:nth-of-type(4) { animation-delay: 0.14s; }
+.ros-visor-screen[data-state="listening"] .ros-listen-bar:nth-of-type(5) { animation-delay: 0.00s; }
+
+/* Analyzing / Thinking state: gentle gaze sweep + crisp 3-dot wave */
+.ros-visor-screen[data-state="analyzing"] .ros-eyes-group {
+  animation: rmoThinkEyes 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ros-visor-screen[data-state="analyzing"] .ros-think-dot {
+  animation: rmoWaveDot 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ros-visor-screen[data-state="analyzing"] .ros-think-dot:nth-child(2) { animation-delay: 0.16s; }
+.ros-visor-screen[data-state="analyzing"] .ros-think-dot:nth-child(3) { animation-delay: 0.32s; }
+
+/* Microphone buttons active listening pulse (2 concentric rings, zero Web Audio API) */
+#mic-button,
+#ivMicMainBtn {
+  position: relative;
+  overflow: visible;
+}
+
+#mic-button.recording::before,
+#mic-button.recording::after,
+#ivMicMainBtn.is-listening::before,
+#ivMicMainBtn.is-listening::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--ros-warn);
+  opacity: 0;
+  pointer-events: none;
+  animation: rmoMicSonar 1.75s var(--rmo-spring) infinite;
+}
+
+#mic-button.recording::after,
+#ivMicMainBtn.is-listening::after {
+  animation-delay: 0.875s;
+}
+
+/* Status Bar & Engine Online Heartbeat Dot */
+.ros-sys-dot,
+.ros-chat-visor-status .online-dot,
+.ros-ai-engine-pill .online-dot {
+  animation: rmoStatusPulse 2.8s ease-in-out infinite;
+}
+
+/* =========================================================
+   2. TACTILE HARDWARE MICRO-INTERACTIONS (PRESS, HOVER, RIPPLE)
+========================================================= */
+
+.rmo-rel {
+  position: relative;
+}
+
+/* Explicit GPU-safe transitions (NO transition: all) */
+.ros-dock-item,
+.ros-status-btn,
+.ros-statusbar .lp-theme-toggle,
+.ros-tile-primary,
+.ros-tile-secondary,
+a.ros-tile-compact,
+.iv-choice-btn,
+.language-option,
+.language-option-speak,
+.iv-btn-primary,
+.iv-btn-outline,
+.iv-btn-warn,
+.ros-topbar-btn,
+.iv-mic-main-btn,
+.btn-send-chat,
+.btn-new-chat,
+.mic-button,
+.btn-speak,
+.web-search-toggle,
+.cv-plus-btn,
+.cv-popover-item,
+.cv-chip-btn,
+.rm-btn-view,
+.rm-btn-delete,
+.ros-drawer-toggle-btn,
+.ros-log-close-btn,
+.rm-sidebar-pagination .page-link {
+  transition:
+    transform 190ms var(--rmo-spring),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+/* Spring press feedback (scale 0.97) */
+.ros-dock-item:active,
+.ros-status-btn:active,
+.ros-statusbar .lp-theme-toggle:active,
+.ros-tile-primary:active,
+.ros-tile-secondary:active,
+a.ros-tile-compact:active,
+.iv-choice-btn:active:not(:disabled),
+.language-option:active,
+.language-option-speak:active:not(.is-disabled),
+.iv-btn-primary:active:not(:disabled),
+.iv-btn-outline:active:not(:disabled),
+.iv-btn-warn:active:not(:disabled),
+.ros-topbar-btn:active:not(:disabled),
+.iv-mic-main-btn:active:not(:disabled),
+.btn-send-chat:active:not(:disabled),
+.btn-new-chat:active:not(:disabled),
+.mic-button:active:not(:disabled),
+.btn-speak:active:not(:disabled),
+.web-search-toggle:active:not(:disabled),
+.cv-plus-btn:active:not(:disabled),
+.cv-popover-item:active:not(:disabled),
+.cv-chip-btn:active:not(:disabled),
+.rm-btn-view:active,
+.rm-btn-delete:active,
+.ros-drawer-toggle-btn:active,
+.ros-log-close-btn:active,
+.rm-sidebar-pagination .page-link:active:not(.disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+/* Subtle desktop hover lift (mouse pointers only — zero layout jump) */
+@media (hover: hover) and (pointer: fine) {
+  .ros-tile-primary:hover,
+  .ros-tile-secondary:hover,
+  a.ros-tile-compact:hover,
+  .iv-choice-btn:hover:not(:disabled),
+  .language-option:hover,
+  .language-option-speak:hover:not(.is-disabled),
+  .iv-btn-primary:hover:not(:disabled),
+  .iv-btn-outline:hover:not(:disabled),
+  .iv-btn-warn:hover:not(:disabled),
+  .ros-topbar-btn:hover:not(:disabled),
+  .iv-mic-main-btn:hover:not(:disabled),
+  .btn-send-chat:hover:not(:disabled),
+  .btn-new-chat:hover:not(:disabled),
+  .mic-button:hover:not(:disabled),
+  .btn-speak:hover:not(:disabled),
+  .web-search-toggle:hover:not(:disabled),
+  .cv-plus-btn:hover:not(:disabled),
+  .rm-btn-view:hover,
+  .rm-btn-delete:hover {
+    transform: translateY(-1.5px);
+  }
+
+  /* Restore spring press priority when mouse is held down */
+  .ros-tile-primary:active,
+  .ros-tile-secondary:active,
+  a.ros-tile-compact:active,
+  .iv-choice-btn:active:not(:disabled),
+  .language-option:active,
+  .language-option-speak:active:not(.is-disabled),
+  .iv-btn-primary:active:not(:disabled),
+  .iv-btn-outline:active:not(:disabled),
+  .iv-btn-warn:active:not(:disabled),
+  .ros-topbar-btn:active:not(:disabled),
+  .iv-mic-main-btn:active:not(:disabled),
+  .btn-send-chat:active:not(:disabled),
+  .btn-new-chat:active:not(:disabled),
+  .mic-button:active:not(:disabled),
+  .btn-speak:active:not(:disabled),
+  .web-search-toggle:active:not(:disabled),
+  .cv-plus-btn:active:not(:disabled),
+  .rm-btn-view:active,
+  .rm-btn-delete:active {
+    transform: scale(0.97);
+  }
+
+  /* Tile directional arrow micro-nudge */
+  .ros-tile-arrow {
+    transition: transform 200ms var(--rmo-spring), opacity 180ms ease;
+  }
+
+  .ros-tile-primary:hover .ros-tile-arrow,
+  .ros-tile-secondary:hover .ros-tile-arrow {
+    transform: translateX(3.5px);
+    opacity: 1;
+  }
+
+  /* Dock icon subtle lift keeps left active pill locked */
+  .ros-dock-item i {
+    transition: transform 190ms var(--rmo-spring);
+  }
+
+  .ros-dock-item:hover i {
+    transform: translateY(-1.5px);
+  }
+
+  /* History card subtle hover polish */
+  .ros-history-shell .iv-history-item {
+    transition: transform 190ms var(--rmo-spring), border-color 180ms ease;
+  }
+
+  .ros-history-shell .iv-history-item:hover {
+    transform: translateY(-1.5px);
+    border-color: var(--ros-accent-border);
+  }
+}
+
+/* Touch Ripple Layer (self-clipped, auto-removed after 450ms) */
+.rmo-ripple-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rmo-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--rmo-ripple-bg);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0.9;
+  pointer-events: none;
+  animation: rmoRippleExpand 440ms var(--rmo-spring) forwards;
+}
+
+.ros-tile-primary .rmo-ripple-wave,
+.iv-btn-primary .rmo-ripple-wave,
+.iv-mic-main-btn .rmo-ripple-wave,
+.btn-send-chat .rmo-ripple-wave,
+.mic-button.recording .rmo-ripple-wave {
+  background: var(--rmo-ripple-on-accent);
+}
+
+/* Dock active bar smooth reveal (180-220ms) */
+.ros-dock-item::before {
+  transition: transform 200ms var(--rmo-spring), opacity 200ms ease;
+}
+
+.ros-dock-item.is-active::before,
+.ros-dock-item.is-current::before {
+  animation: rmoDockIndicatorIn 220ms var(--rmo-spring) both;
+}
+
+/* Choice selection crisp pop */
+.iv-choice-btn.is-selected,
+.language-option.active,
+.language-option-speak.active {
+  transition:
+    transform 190ms var(--rmo-spring),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+/* =========================================================
+   2B. THEME TOGGLE MORPH & PHYSICAL TOGGLE SWITCHES
+========================================================= */
+
+/* Smooth Moon <-> Sun rotate + scale morph inside fixed 32x32 button */
+.ros-statusbar .lp-theme-toggle {
+  position: relative;
+  overflow: hidden;
+}
+
+.ros-statusbar .lp-theme-toggle .lp-theme-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block !important;
+  margin-top: -8px;
+  margin-left: -8px;
+  transition:
+    transform 300ms var(--rmo-spring),
+    opacity 220ms ease;
+}
+
+.ros-statusbar .lp-theme-toggle .lp-theme-icon--moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.ros-statusbar .lp-theme-toggle .lp-theme-icon--sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.45);
+}
+
+html[data-theme="dark"] .ros-statusbar .lp-theme-toggle .lp-theme-icon--moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.45);
+}
+
+html[data-theme="dark"] .ros-statusbar .lp-theme-toggle .lp-theme-icon--sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+/* Web Search toggle switch physical spring */
+.web-search-switch-track {
+  transition: background-color 210ms ease;
+}
+
+.web-search-switch-thumb {
+  transition: transform 230ms var(--rmo-switch-spring), background-color 180ms ease;
+}
+
+.web-search-toggle:active .web-search-switch-thumb {
+  transform: scaleX(1.16);
+}
+
+.web-search-toggle.is-active:active .web-search-switch-thumb {
+  transform: translateX(12px) scaleX(1.16);
+}
+
+/* Physical toggle switch upgrade for #ivBilingualToggle & #ivAutoStopToggle */
+input[type="checkbox"].iv-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ros-border-strong);
+  background-color: var(--ros-border);
+  transition: background-color 210ms ease, border-color 210ms ease;
+}
+
+input[type="checkbox"].iv-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  transform: translate3d(0, 0, 0);
+  transition: transform 230ms var(--rmo-switch-spring);
+}
+
+input[type="checkbox"].iv-switch:checked {
+  background-color: var(--ros-accent);
+  border-color: var(--ros-accent);
+}
+
+input[type="checkbox"].iv-switch:checked::after {
+  transform: translate3d(16px, 0, 0);
+}
+
+input[type="checkbox"].iv-switch:active::after {
+  transform: scaleX(1.16);
+}
+
+input[type="checkbox"].iv-switch:checked:active::after {
+  transform: translate3d(16px, 0, 0) scaleX(1.16);
+}
+
+input[type="checkbox"].iv-switch:focus-visible {
+  outline: 2px solid var(--ros-accent);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   3. STAGGERED PAGE REVEAL (<= 360ms TOTAL, 40ms STAGGER, ZERO SCROLL SHIFT)
+========================================================= */
+
+/* Home (/) */
+.ros-standby-stage {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+.ros-home-tiles > .ros-tile-primary {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+.ros-home-tiles > .ros-tile-secondary {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 80ms backwards;
+}
+
+.ros-home-tiles > .ros-home-subrow {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 120ms backwards;
+}
+
+/* Chat (/chat) — target inner cards so mobile drawer transform is untouched */
+.ros-chat-sidebar-col > .rm-sidebar {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+.ros-chat-main-col > .rm-chat-card {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+/* Interview Setup (/interview) */
+#ivSetupView .iv-setup-header {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+#ivSetupView .iv-setup-grid > .iv-setup-card:nth-child(1) {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+#ivSetupView .iv-setup-grid > .iv-setup-card:nth-child(2) {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 80ms backwards;
+}
+
+/* Dynamic stage reveal when switching to Room or Report */
+#ivRoomView.rmo-stage-enter .iv-room-topbar {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+#ivRoomView.rmo-stage-enter .iv-stage-card {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+#ivRoomView.rmo-stage-enter .iv-log-card {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 80ms backwards;
+}
+
+#ivReportView.rmo-stage-enter .iv-report-head {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+#ivReportView.rmo-stage-enter .ros-kpi-strip {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+#ivReportView.rmo-stage-enter .iv-summary-grid {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 80ms backwards;
+}
+
+#ivReportView.rmo-stage-enter .iv-feedback-grid {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 120ms backwards;
+}
+
+#ivReportView.rmo-stage-enter .iv-review-list {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 160ms backwards;
+}
+
+/* History (/history & /page/conversation) */
+.ros-history-shell > .rm-star-history-card {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 0ms backwards;
+}
+
+.ros-history-shell > .rm-history-table-card {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 40ms backwards;
+}
+
+.ros-history-shell > .rm-sidebar-pagination {
+  animation: rmoRevealIn 200ms var(--rmo-spring) 80ms backwards;
+}
+
+/* =========================================================
+   4. MESSAGES, WAITING WAVE & LIVE QUESTION TRANSITIONS
+========================================================= */
+
+/* Newly appended chat bubbles, log entries & source chips */
+.rmo-msg-enter {
+  animation: rmoBubblePop 240ms var(--rmo-spring) both;
+}
+
+.rmo-chip-enter {
+  animation: rmoChipPop 220ms var(--rmo-spring) var(--rmo-chip-delay, 0ms) both;
+}
+
+/* Upgraded 3-wave AI waiting state in /chat */
+.typing-dots {
+  gap: 5px;
+  height: 16px;
+}
+
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ros-accent);
+  animation: rmoWaveBar 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+.typing-caption {
+  animation: rmoCaptionBreath 1.8s ease-in-out infinite;
+}
+
+/* 3-wave indicator inside /interview state pill when analyzing */
+.rmo-wait-wave {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  height: 12px;
+  margin-left: 3px;
+}
+
+#ivStateLabel[data-state="analyzing"] .rmo-wait-wave {
+  display: inline-flex;
+}
+
+.rmo-wait-wave i {
+  display: block;
+  width: 3px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: center;
+  animation: rmoWaveBar 1.0s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.rmo-wait-wave i:nth-child(2) { animation-delay: 0.16s; }
+.rmo-wait-wave i:nth-child(3) { animation-delay: 0.32s; }
+
+/* Live question text update transition (fade + 6px vertical glide) */
+.rmo-question-swap {
+  animation: rmoQuestionSwap 260ms var(--rmo-spring) both;
+}
+
+/* Subtitle / Hint / Overtime / Completed banners smooth appearance */
+#ivSubtitleBox:not(.iv-hidden),
+#ivHintBox:not(.iv-hidden),
+#ivOvertimeAlert:not(.iv-hidden),
+#ivCompletedBanner:not(.iv-hidden) {
+  animation: rmoSubPanelIn 220ms var(--rmo-spring) both;
+}
+
+/* =========================================================
+   5. DRAWERS, POPOVER, CV SUMMARY & CAMERA MODAL
+========================================================= */
+
+/* CV "+" button icon rotate when open */
+#cvAddBtn i {
+  display: inline-block;
+  transition: transform 220ms var(--rmo-spring);
+}
+
+#cvAddBtn[aria-expanded="true"] i {
+  transform: rotate(45deg);
+}
+
+/* CV Popover smooth scale + blur */
+.cv-popover:not(.iv-hidden) {
+  transform-origin: top right;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: rmoPopoverIn 200ms var(--rmo-spring) both;
+}
+
+/* CV Summary Card & Status Chip reveal */
+.cv-summary-card:not(.iv-hidden),
+.cv-file-chip:not(.iv-hidden),
+.cv-error-banner:not(.iv-hidden) {
+  animation: rmoPanelPop 240ms var(--rmo-spring) both;
+}
+
+/* Camera Modal backdrop blur + spring modal pop */
+.cv-modal-backdrop:not(.iv-hidden) {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: rmoBackdropIn 200ms ease both;
+}
+
+.cv-modal-backdrop:not(.iv-hidden) .cv-modal {
+  animation: rmoModalIn 240ms var(--rmo-spring) both;
+}
+
+.cv-modal-backdrop:not(.iv-hidden) .cv-frame-guide {
+  animation: rmoGuideBreath 2.6s ease-in-out infinite;
+}
+
+/* Interview Transcript Drawer ("Diễn biến") smooth slide */
+@media (min-width: 1280px) {
+  #ivRoomView .iv-room-grid:not(.is-log-collapsed) .iv-log-card {
+    animation: rmoDrawerDesktopIn 230ms var(--rmo-spring) both;
+  }
+}
+
+@media (max-width: 1279px) and (min-width: 769px) {
+  #ivRoomView .iv-room-grid {
+    overflow: hidden;
+  }
+  #ivRoomView .iv-room-grid .iv-log-card {
+    display: flex !important;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(330px, 85vw);
+    z-index: 40;
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    visibility: visible;
+    transition:
+      transform 250ms var(--rmo-spring),
+      opacity 200ms ease,
+      visibility 250ms ease;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  #ivRoomView .iv-room-grid.is-log-collapsed .iv-log-card {
+    display: flex !important;
+    transform: translate3d(104%, 0, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Chat mobile drawer spring + subtle scrim */
+@media (max-width: 959px) {
+  .ros-chat-sidebar-col {
+    transition: transform 250ms var(--rmo-spring);
+  }
+
+  .ros-chat-layout::after {
+    content: "";
+    position: fixed;
+    top: var(--ros-bar-h);
+    left: 0;
+    right: 0;
+    bottom: var(--ros-dock-mobile-h);
+    z-index: 105;
+    background: rgba(10, 13, 18, 0.36);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .ros-chat-layout.is-drawer-open::after {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* =========================================================
+   6. TELEMETRY PROGRESS BAR & STAR SCORE BARS (GPU scaleX)
+========================================================= */
+
+#ivRoomView .iv-room-topbar {
+  position: relative;
+  overflow: hidden;
+}
+
+.rmo-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--ros-accent-soft);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rmo-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--ros-accent);
+  transform-origin: left center;
+  transform: scaleX(var(--rmo-progress, 0.25));
+  transition: transform 420ms var(--rmo-spring);
+}
+
+/* STAR report score bars animated via GPU scaleX without modifying inline width */
+.iv-bar-fill.rmo-bar-animate {
+  transform-origin: left center;
+  animation: rmoBarFillIn 480ms var(--rmo-spring) var(--rmo-bar-delay, 0ms) backwards;
+}
+
+/* =========================================================
+   7. KEYFRAMES (GPU-COMPOSITED ONLY)
+========================================================= */
+
+@keyframes rmoBezelBreath {
+  0%, 100% { opacity: 0.08; transform: scale(1); }
+  50% { opacity: 0.26; transform: scale(1.005); }
+}
+
+@keyframes rmoBezelSpeak {
+  0%, 100% { opacity: 0.28; transform: scale(1); }
+  50% { opacity: 0.58; transform: scale(1.008); }
+}
+
+@keyframes rmoBezelAnalyze {
+  0%, 100% { opacity: 0.16; }
+  50% { opacity: 0.42; }
+}
+
+@keyframes rmoListenRing {
+  0% {
+    opacity: 0.56;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.055, 1.11);
+  }
+}
+
+@keyframes rmoMicSonar {
+  0% {
+    opacity: 0.55;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.28);
+  }
+}
+
+@keyframes rmoGlassSheen {
+  0%, 62% {
+    transform: translate3d(-75%, 0, 0);
+    opacity: 0;
+  }
+  68% {
+    opacity: 1;
+  }
+  88% {
+    transform: translate3d(75%, 0, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(85%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rmoVisorScan {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  50% {
+    transform: translate3d(295%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-110%, 0, 0);
+  }
+}
+
+@keyframes rmoEyeBreath {
+  0%, 100% {
+    transform: scaleY(1);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scaleY(1.035);
+    opacity: 1;
+  }
+}
+
+@keyframes rmoMouthIdleBreath {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 0.92; }
+}
+
+@keyframes rmoHappyBounce {
+  0% { transform: scale(0.92) translateY(2px); }
+  55% { transform: scale(1.05) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes rmoSpeakEyeLift {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.8px) scale(1.025); }
+}
+
+@keyframes rmoEqCadence {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.68;
+  }
+  35% {
+    transform: scaleY(1.18);
+    opacity: 1;
+  }
+  68% {
+    transform: scaleY(0.62);
+    opacity: 0.86;
+  }
+}
+
+@keyframes rmoListenArcPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes rmoListenCadence {
+  0%, 100% {
+    transform: scaleY(0.38);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scaleY(1.22);
+    opacity: 1;
+  }
+}
+
+@keyframes rmoThinkEyes {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-6.5px, -1.2px, 0); }
+  48% { transform: translate3d(-2px, 0.8px, 0); }
+  74% { transform: translate3d(6.5px, -1.2px, 0); }
+}
+
+@keyframes rmoWaveDot {
+  0%, 60%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.88);
+    opacity: 0.38;
+  }
+  30% {
+    transform: translate3d(0, -4.5px, 0) scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes rmoWaveBar {
+  0%, 65%, 100% {
+    transform: scaleY(0.45) translateY(0);
+    opacity: 0.42;
+  }
+  32% {
+    transform: scaleY(1.25) translateY(-1.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes rmoCaptionBreath {
+  0%, 100% { opacity: 0.68; }
+  50% { opacity: 1; }
+}
+
+@keyframes rmoStatusPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes rmoRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes rmoDockIndicatorIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+  }
+}
+
+@media (max-width: 899px) {
+  @keyframes rmoDockIndicatorIn {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) scaleX(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) scaleX(1);
+    }
+  }
+}
+
+@keyframes rmoRevealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rmoBubblePop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rmoChipPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rmoQuestionSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rmoSubPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rmoPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rmoPanelPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rmoBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rmoModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rmoGuideBreath {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+@keyframes rmoDrawerDesktopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rmoBarFillIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* =========================================================
+   8. TAB HIDDEN AUTO-PAUSE (CPU SAVING ON 8GB RAM MACHINES)
+========================================================= */
+
+html.rmo-paused *,
+html.rmo-paused *::before,
+html.rmo-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* =========================================================
+   9. FULL PREFERS-REDUCED-MOTION SUPPORT
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .ros-visor-bezel::before,
+  .ros-visor-bezel::after,
+  .ros-visor-screen::before,
+  .ros-visor-screen::after,
+  .ros-visor-screen .ros-eye-capsule,
+  .ros-visor-screen .ros-mouth-idle,
+  .ros-visor-screen .ros-eye-happy,
+  .ros-visor-screen .ros-eq-bar,
+  .ros-visor-screen .ros-listen-arc,
+  .ros-visor-screen .ros-listen-bar,
+  .ros-visor-screen .ros-eyes-group,
+  .ros-visor-screen .ros-think-dot,
+  #mic-button.recording::before,
+  #mic-button.recording::after,
+  #ivMicMainBtn.is-listening::before,
+  #ivMicMainBtn.is-listening::after,
+  .ros-sys-dot,
+  .online-dot,
+  .ros-standby-stage,
+  .ros-home-tiles > *,
+  .ros-chat-sidebar-col > .rm-sidebar,
+  .ros-chat-main-col > .rm-chat-card,
+  #ivSetupView .iv-setup-header,
+  #ivSetupView .iv-setup-card,
+  #ivRoomView.rmo-stage-enter > *,
+  #ivRoomView.rmo-stage-enter .iv-stage-card,
+  #ivRoomView.rmo-stage-enter .iv-log-card,
+  #ivReportView.rmo-stage-enter > *,
+  .ros-history-shell > *,
+  .rmo-msg-enter,
+  .rmo-chip-enter,
+  .typing-dots span,
+  .typing-caption,
+  .rmo-wait-wave i,
+  .rmo-question-swap,
+  #ivSubtitleBox,
+  #ivHintBox,
+  #ivOvertimeAlert,
+  #ivCompletedBanner,
+  .cv-popover,
+  .cv-summary-card,
+  .cv-file-chip,
+  .cv-error-banner,
+  .cv-modal-backdrop,
+  .cv-modal,
+  .cv-frame-guide,
+  .iv-log-card,
+  .iv-bar-fill.rmo-bar-animate,
+  .ros-dock-item::before,
+  .rmo-ripple-wave {
+    animation: none !important;
+  }
+
+  .ros-dock-item,
+  .ros-status-btn,
+  .ros-statusbar .lp-theme-toggle,
+  .ros-statusbar .lp-theme-toggle .lp-theme-icon,
+  .ros-tile-primary,
+  .ros-tile-secondary,
+  a.ros-tile-compact,
+  .ros-tile-arrow,
+  .ros-dock-item i,
+  .iv-choice-btn,
+  .language-option,
+  .language-option-speak,
+  .iv-btn-primary,
+  .iv-btn-outline,
+  .iv-btn-warn,
+  .ros-topbar-btn,
+  .iv-mic-main-btn,
+  .btn-send-chat,
+  .btn-new-chat,
+  .mic-button,
+  .btn-speak,
+  .web-search-toggle,
+  .web-search-switch-track,
+  .web-search-switch-thumb,
+  input[type="checkbox"].iv-switch,
+  input[type="checkbox"].iv-switch::after,
+  #cvAddBtn i,
+  .rmo-progress-fill,
+  .ros-chat-sidebar-col,
+  .ros-chat-layout::after,
+  .iv-log-card {
+    transition: none !important;
+  }
+
+  .ros-tile-primary:hover,
+  .ros-tile-secondary:hover,
+  a.ros-tile-compact:hover,
+  .iv-choice-btn:hover,
+  .iv-btn-primary:hover,
+  .iv-btn-outline:hover,
+  .iv-mic-main-btn:hover,
+  .btn-send-chat:hover,
+  .ros-dock-item:active,
+  .ros-tile-primary:active,
+  .ros-tile-secondary:active {
+    transform: none !important;
+  }
+}
